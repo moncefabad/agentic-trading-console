@@ -1,0 +1,53 @@
+# Progress Log
+
+Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trading). Simulation only, synthetic data.
+
+## 2026-11-30 — Phase 0: set up and understand
+
+**Setup**
+- Cloned upstream `main` @ `54ce8c6` to `~/agentic-trading-redesign`. No GitHub fork yet (needs approval).
+- `uv sync` OK (Python 3.12). `uv run pytest`: **149 passed**, 1 deprecation warning (anyio/pytest).
+- Ran all three services with `uv run` (`deploy_local.sh` calls bare `python`, so it only works inside an activated venv).
+- **No LLM is used.** AlphaBot and RiskGuard subclass ADK `BaseAgent` with deterministic Python logic; `google.genai.types` is imported only for message data structures. No Gemini key needed.
+
+**Screenshots** (`design/screenshots/before/`). Captured with Playwright 1.65 driving installed Chrome, deviceScaleFactor 2. Script kept outside the repo.
+- Empty: `BeforeEmpty1440`, `BeforeEmpty1280`
+- Loading (400-day run): `BeforeLoading1440`
+- Results with rejections: `BeforeResults1440`, `BeforeResultsViewport1440`, `BeforeChart`, `BeforeLog` (+ `BeforeResultsLog.txt`)
+- Server validation error: `BeforeValidationError1440`
+- Short SMA > Long SMA (accepted silently): `BeforeShortAboveLong1440`
+- RiskGuard stopped: `BeforeRiskGuardDown1440`
+- AlphaBot stopped: `BeforeAlphaBotDown1440`
+- Narrow: `BeforeNarrowEmpty390/768`, `BeforeNarrowResults390/768`
+
+**Observations to carry into the audit (method noted)**
+1. Defaults collide: qty 100 × price above $100 > $10,000 max trade size, so every BUY above $100 is rejected. 3 default runs: 2 of 3 had a rejected BUY. The captured run: price 100 → 130, both BUY signals rejected, zero trades.
+2. The max-size rule also rejects a SELL that would close the position. Checked by calling `check_trade_risk_logic` directly: SELL 100 @ $101 with 100 shares held → rejected. The guard can trap the strategy in a position. This is risk logic, so it's out of scope to change; it's a candidate for an upstream issue.
+3. RiskGuard offline → status says "Simulation completed successfully" and the outage is drawn as ordinary red "Rejected" markers. (Failing closed is correct; presenting it as a risk decision is not.)
+4. AlphaBot offline → a single raw error string with an exception chain.
+5. Validation errors are raw Pydantic dumps. Short SMA ≥ Long SMA is not validated.
+6. Below ~700px the results column is 0px wide and off-screen (no media queries). Measured with getBoundingClientRect at 390px.
+7. Run time: 100 days 0.7s, 500 days 11.9s (`/usr/bin/time` on curl POST, 1 sample each). Growth looks superlinear. Only feedback is the button text changing to "Running...".
+8. `detailed_log` is computed and returned to the template but never rendered.
+9. No random seed, so runs can't be reproduced or compared.
+
+## Next
+- Waiting for your OK on the front-end approach and data-exposure option (see the Phase 0 report).
+
+## 2026-11-30 — Phase 0 decisions (from Moncef)
+- Front end: FastAPI + Jinja + Plotly + one plain-JS module, no build step. Add an SSE streaming endpoint; `POST /run_simulation` stays unchanged.
+- Data: option B, optional fields only (RiskGuard `rule`/`limit`/`actual`; AlphaBot `signal`/`short_sma`/`long_sma`). Separate clean commits.
+- Seed: approved. Optional, price generator only, shown on every results page.
+- Design asks: pre-run cap check with one-click fixes; distinct "agent unavailable" state and "Completed with errors" run status; fix axes plus a zero-trade empty state; 390px layout; field-level validation with a Short ≥ Long warning; streaming progress with cancel; upstream issue draft for the SELL size rule.
+- Tools: Figma (paid, MCP only), GitHub via gh (ask before creating the fork), Vercel (feasibility plan first; ask before production or public). Everything else free.
+
+## 2026-11-30 — Phase 1: audit
+- Upstream signal: 1 issue ever (#1, shutdown, closed), Discussions off, no outside PRs merged. No real UI user reports to cite.
+- axe-core 4.14.1 (Playwright + Chrome): results page has 1 critical (unlabelled log), 2 serious rules (contrast ×4, link-in-text ×2), and moderate landmark/heading issues.
+- Lighthouse 12.8.2 on `/`: accessibility 84 (desktop and mobile); performance 64 desktop / 56 mobile, dominated by render-blocking Plotly (1.38 MB transfer).
+- Chart contrast computed by hand: approved marker 1.15:1, price line 1.46:1 vs `#E5ECF6`.
+- Run-time scaling: 7.9 → 20.8 ms/day from 100 → 400 days (roughly quadratic total).
+- Reference patterns from public docs: TradingView, QuantConnect, Langfuse, IBKR order preview.
+- npm: `~/.npm` has root-owned files, so tools were installed with an isolated cache in the scratchpad. No sudo was used. (You may want to run `sudo chown -R 501:20 ~/.npm` yourself.)
+- Deliverables: `Trading Sim Audit.md`, `Upstream Issue Drafts.md`, `Audit Evidence/`.
+- Waiting on the Phase 1 checkpoint.

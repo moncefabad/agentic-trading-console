@@ -1,0 +1,77 @@
+# Upstream Issue Drafts
+
+Drafts for kweinmeister/agentic-trading. **Nothing here has been posted.** Each one needs Moncef's review and explicit OK first.
+
+| Draft | Status |
+|---|---|
+| 1. Max position size rule rejects SELLs that close a position | Drafted, not posted |
+| 2. deploy_local.sh: Ctrl+C doesn't stop services (relates to #1) | Drafted, not posted. Optional; the maintainer closed #1 with a manual `kill` workaround. |
+
+---
+
+## Draft 1
+
+**Title:** RiskGuard: max position size rule rejects SELL orders that close an existing position
+
+**Summary**
+
+`check_trade_risk_logic` applies the per-trade max position size to SELLs (`riskguard/rules.py`, "Rule 2 (SELL)", around line 126). A SELL that only reduces or closes an existing long is therefore rejected whenever quantity × price exceeds `max_pos_size`. In practice the risk guard can keep the strategy in a position it's trying to exit, which is the opposite of risk reduction.
+
+**Steps to reproduce**
+
+1. `uv sync`
+2. Run:
+
+   ```bash
+   uv run python -c "
+   from riskguard.rules import check_trade_risk_logic as check
+   from common.models import TradeProposal, PortfolioState
+   print(check(
+       TradeProposal(action='SELL', ticker='TECH', quantity=100, price=101.0),
+       PortfolioState(cash=90100, shares=100, total_value=100200),
+   ))"
+   ```
+
+3. Output: `approved=False reason='Exceeds max position size per trade ($10100.00 > $10000.00)'`
+
+The same happens in the simulator with default settings (100 shares, $10,000 max position size). If AlphaBot buys below $100 and the SELL crossover happens above $100, the exit is rejected. AlphaBot then stays long until the next crossover, because a SELL signal only fires on the crossover day.
+
+**Expected**
+
+A SELL of shares already held (quantity ≤ current shares) reduces exposure, so it shouldn't be blocked by a per-trade *size* limit meant to cap new risk. At minimum it should be allowed, or checked against a separate limit.
+
+**Actual**
+
+The exit is rejected, and the position stays open.
+
+**Suggestion** (happy to send a small PR if this direction works for you)
+
+- Option A: skip the max position size check for SELLs where `quantity <= current_shares` (a pure reduction). Keep the sufficient-shares check.
+- Option B: keep the current behaviour but make it explicit with a flag (e.g. `apply_size_limit_to_exits`, default `False`), plus a test for each case.
+
+Either way, add a test in `tests/riskguard/test_rules.py` for "SELL that closes a position above the size cap".
+
+**Environment:** upstream `main` @ `54ce8c6`, Python 3.12, macOS.
+
+---
+
+## Draft 2 (optional)
+
+**Title:** deploy_local.sh: services keep running after the script exits; Ctrl+C doesn't stop them
+
+**Summary**
+
+`deploy_local.sh` starts the three services in the background and exits (`wait` is commented out), so Ctrl+C has nothing to stop. It also calls bare `python`, which only works inside an activated venv, while the README recommends `uv sync`. Issue #1 hit the first part.
+
+**Steps to reproduce**
+
+1. `uv sync` (no activated venv).
+2. `./deploy_local.sh`: `python -m riskguard` fails if `python` isn't the venv's interpreter. With a venv activated, the services start, the script returns to the prompt, and Ctrl+C does nothing.
+
+**Expected**
+
+The script stays in the foreground, and Ctrl+C stops all three services.
+
+**Suggestion**
+
+Use `uv run python -m …`, add `trap 'kill $RISKGUARD_PID $ALPHABOT_PID $SIMULATOR_PID' INT TERM EXIT`, and end with `wait`. About 5 lines; no behaviour change otherwise.

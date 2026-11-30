@@ -1,0 +1,126 @@
+{
+ "lighthouseVersion": "12.8.2",
+ "fetchTime": "2026-11-30T23:49:26.823Z",
+ "requestedUrl": "http://127.0.0.1:8000/",
+ "configSettings": {
+  "formFactor": "desktop",
+  "throttlingMethod": "simulate",
+  "throttling": {
+   "rttMs": 40,
+   "throughputKbps": 10240,
+   "requestLatencyMs": 0,
+   "downloadThroughputKbps": 0,
+   "uploadThroughputKbps": 0,
+   "cpuSlowdownMultiplier": 1
+  },
+  "screenEmulation": {
+   "mobile": false,
+   "width": 1350,
+   "height": 940,
+   "deviceScaleFactor": 1,
+   "disabled": false
+  }
+ },
+ "scores": {
+  "performance": 0.64,
+  "accessibility": 0.84,
+  "best-practices": 0.96
+ },
+ "failedAudits": [
+  {
+   "id": "first-contentful-paint",
+   "title": "First Contentful Paint",
+   "displayValue": "3.3\u00a0s"
+  },
+  {
+   "id": "largest-contentful-paint",
+   "title": "Largest Contentful Paint",
+   "displayValue": "3.3\u00a0s"
+  },
+  {
+   "id": "speed-index",
+   "title": "Speed Index",
+   "displayValue": "3.4\u00a0s"
+  },
+  {
+   "id": "errors-in-console",
+   "title": "Browser errors were logged to the console",
+   "displayValue": null
+  },
+  {
+   "id": "interactive",
+   "title": "Time to Interactive",
+   "displayValue": "3.3\u00a0s"
+  },
+  {
+   "id": "third-party-summary",
+   "title": "Reduce the impact of third-party code",
+   "displayValue": "Third-party code blocked the main thread for 270\u00a0ms"
+  },
+  {
+   "id": "largest-contentful-paint-element",
+   "title": "Largest Contentful Paint element",
+   "displayValue": "3,260\u00a0ms"
+  },
+  {
+   "id": "color-contrast",
+   "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+   "displayValue": null
+  },
+  {
+   "id": "link-in-text-block",
+   "title": "Links rely on color to be distinguishable.",
+   "displayValue": null
+  },
+  {
+   "id": "uses-long-cache-ttl",
+   "title": "Serve static assets with an efficient cache policy",
+   "displayValue": "2 resources found"
+  },
+  {
+   "id": "render-blocking-resources",
+   "title": "Eliminate render-blocking resources",
+   "displayValue": "Est savings of 3,090\u00a0ms"
+  },
+  {
+   "id": "unused-javascript",
+   "title": "Reduce unused JavaScript",
+   "displayValue": "Est savings of 1,073\u00a0KiB"
+  },
+  {
+   "id": "uses-text-compression",
+   "title": "Enable text compression",
+   "displayValue": "Est savings of 8\u00a0KiB"
+  },
+  {
+   "id": "legacy-javascript",
+   "title": "Avoid serving legacy JavaScript to modern browsers",
+   "displayValue": "Est savings of 9\u00a0KiB"
+  },
+  {
+   "id": "cache-insight",
+   "title": "Use efficient cache lifetimes",
+   "displayValue": "Est savings of 1,384\u00a0KiB"
+  },
+  {
+   "id": "document-latency-insight",
+   "title": "Document request latency",
+   "displayValue": "Est savings of 5\u00a0KiB"
+  },
+  {
+   "id": "legacy-javascript-insight",
+   "title": "Legacy JavaScript",
+   "displayValue": "Est savings of 9\u00a0KiB"
+  },
+  {
+   "id": "network-dependency-tree-insight",
+   "title": "Network dependency tree",
+   "displayValue": null
+  },
+  {
+   "id": "render-blocking-insight",
+   "title": "Render blocking requests",
+   "displayValue": "Est savings of 3,090\u00a0ms"
+  }
+ ]
+}

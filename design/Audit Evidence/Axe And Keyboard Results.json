@@ -1,0 +1,279 @@
+{
+  "report": [
+    {
+      "label": "empty",
+      "axeVersion": "4.14.1",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "button",
+            ".info-note",
+            "a:nth-child(1)",
+            "a:nth-child(2)"
+          ],
+          "summary": "Fix any of the following:   Element has insufficient color contrast of 3.15 (foreground color: #ffffff, background color: #3498db, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ],
+          "summary": "Fix all of the following:   Document does not have a main landmark"
+        },
+        {
+          "id": "link-in-text-block",
+          "impact": "serious",
+          "nodes": 2,
+          "help": "Links must be distinguishable without relying on color",
+          "targets": [
+            "a:nth-child(1)",
+            "a:nth-child(2)"
+          ],
+          "summary": "Fix any of the following:   The link has insufficient color contrast of 1.82:1 with the surrounding text. (Minimum contrast is 3:1, link text: #3498db, surrounding text: #666666)   The link has no styling (such as underline) to distinguish it from the surrounding text"
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 32,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "h1",
+            ".disclaimer-message",
+            ".sidebar > h2",
+            "h3:nth-child(1)"
+          ],
+          "summary": "Fix any of the following:   Some page content is not contained by landmarks"
+        }
+      ],
+      "incomplete": []
+    },
+    {
+      "label": "results",
+      "axeVersion": "4.14.1",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "targets": [
+            "button",
+            ".info-note",
+            "a[rel=\"noopener noreferrer\"][target=\"_blank\"]:nth-child(1)",
+            "a[rel=\"noopener noreferrer\"][target=\"_blank\"]:nth-child(2)"
+          ],
+          "summary": "Fix any of the following:   Element has insufficient color contrast of 3.15 (foreground color: #ffffff, background color: #3498db, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Heading levels should only increase by one",
+          "targets": [
+            ".metric:nth-child(1) > h4"
+          ],
+          "summary": "Fix any of the following:   Heading order invalid"
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1,
+          "help": "Form elements must have labels",
+          "targets": [
+            "#trade_signals_log"
+          ],
+          "summary": "Fix any of the following:   Element does not have an implicit (wrapped) <label>   Element does not have an explicit <label>"
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "nodes": 1,
+          "help": "Document should have one main landmark",
+          "targets": [
+            "html"
+          ],
+          "summary": "Fix all of the following:   Document does not have a main landmark"
+        },
+        {
+          "id": "link-in-text-block",
+          "impact": "serious",
+          "nodes": 2,
+          "help": "Links must be distinguishable without relying on color",
+          "targets": [
+            "a[rel=\"noopener noreferrer\"][target=\"_blank\"]:nth-child(1)",
+            "a[rel=\"noopener noreferrer\"][target=\"_blank\"]:nth-child(2)"
+          ],
+          "summary": "Fix any of the following:   The link has insufficient color contrast of 1.82:1 with the surrounding text. (Minimum contrast is 3:1, link text: #3498db, surrounding text: #666666)   The link has no styling (such as underline) to distinguish it from the surrounding text"
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "nodes": 37,
+          "help": "All page content should be contained by landmarks",
+          "targets": [
+            "h1",
+            ".disclaimer-message",
+            ".sidebar > h2",
+            "h3:nth-child(1)"
+          ],
+          "summary": "Fix any of the following:   Some page content is not contained by landmarks"
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": 34
+        }
+      ]
+    }
+  ],
+  "stops": [
+    {
+      "tag": "input",
+      "id": "alphabot_short_sma",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_long_sma",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_trade_qty",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_url",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "riskguard_max_pos_size",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "riskguard_max_concentration",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "riskguard_url",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "sim_days",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "sim_initial_cash",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "sim_initial_price",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "sim_volatility",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "sim_trend",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "button",
+      "id": "🚀 Run Simulation",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "a",
+      "id": "ADK",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "a",
+      "id": "A2A",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "body",
+      "id": "📈 Agentic Trading S",
+      "outline": "none 3px rgb(51, 51, 51)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_short_sma",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_long_sma",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_trade_qty",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "input",
+      "id": "alphabot_url",
+      "outline": "auto 1px rgb(0, 95, 204)",
+      "boxShadow": "none"
+    }
+  ],
+  "chartA11y": {
+    "role": null,
+    "ariaLabel": null,
+    "hasTable": false,
+    "liveRegion": false,
+    "headings": [
+      "H1 📈 Agentic Trading Simulator",
+      "H2 ⚙️ Configuration",
+      "H3 🤖 AlphaBot Agent",
+      "H3 🛡️ RiskGuard Agent",
+      "H3 📈 Simulator Parameters",
+      "H2 📊 Simulation Results",
+      "H4 Total Value",
+      "H4 Cash",
+      "H4 Shares Held",
+      "H4 Holdings Value",
+      "H3 📊 Simulation Charts",
+      "H3 📜 Trade Signals & Execution Log"
+    ]
+  }
+}
