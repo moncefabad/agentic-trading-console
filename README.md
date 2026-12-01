@@ -1,16 +1,36 @@
 # Agentic Trading Simulator
 
-> **Independent redesign by Moncef Abad** of [kweinmeister/agentic-trading](https://github.com/kweinmeister/agentic-trading) (Apache-2.0). Not affiliated with Google or the original author. Simulation only, with synthetic data; not financial advice. Changes from the original are listed in [CHANGES.md](CHANGES.md); design work lives in [`design/`](design/).
-
 [![Python](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/Framework-ADK-4285F4.svg?logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAhGVYSWZNTQAqAAAACAAFARIAAwAAAAEAAQAAARoABQAAAAEAAABKARsABQAAAAEAAABSASgAAwAAAAEAAgAAh2kABAAAAAEAAABaAAAAAAAAAEgAAAABAAAASAAAAAEAA6ABAAMAAAABAAEAAKACAAQAAAABAAAADqADAAQAAAABAAAADgAAAABOylT5AAAACXBIWXMAAAsTAAALEwEAmpwYAAABWWlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iWE1QIENvcmUgNi4wLjAiPgogICA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPgogICAgICA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIgogICAgICAgICAgICB4bWxuczp0aWZmPSJodHRwOi8vbnMuYWRvYmUuY29tL3RpZmYvMS4wLyI+CiAgICAgICAgIDx0aWZmOk9yaWVudGF0aW9uPjE8L3RpZmY6T3JpZW50YXRpb24+CiAgICAgIDwvcmRmOkRlc2NyaXB0aW9uPgogICA8L3JkZjpSREY+CjwveDp4bXBtZXRhPgoZXuEHAAACRUlEQVQoFXVSS2gTQRj+Z3aziUlF1ISkRqqpVpCaixgkkEOaUGktBopuRQXxKF68pIdCpSsYH4gWxINHT8ZmVUR7MaRND4pUFBFfB7GXqt1iAlGS5rn7O7NpFg/6HeZ/zPfN/PMxAOtQFKSd/L8RFYtDOEmWUVBVovM8fgHDDc+iv+I9VxcgAAhdEtUbP16dTL80uRlZUMdUnXREPBb3/7pDm65g1f3iS9094QRjOwBZWwO09REQ3++kD86qY6DLTAydEWOXy8lYqpzjp/4LB+4fzYVmjiXNPTYyVRRi8IIgRijqk4eua65YqnJLzqDA+wPXijdOALpbzocTaHRFeA+IYliPZaVGCD2cHfdVCJRT6lj7zS1dupoGUhCrsREgVc0Ucm1UQXFBIa3IlVJvU5ceiQTmNyPmddR9DbAZur28Wt1xJi4YjiFq2Eeen7q3FM1HGY2DGQPM1dM3C/5izZ6sGdA9Jzm1YAOc2xzfNj3bNfUJ9t2dhj74DRkQgBlk6vhSy+49b8zBG1wBD69xD4wiQI+Zg/dIHUL97Twq8mi9UaSfo03snSXd8HMlkbitBYbGPxyftHHS99HdW0qDkC4MhOIEFlqoALWEhuGoEVia5UQbLCdoffVdcObSV15v1EpPmfdbkWDbVdazhJQ2KwSlx7gIAfeTtz1EEv3F+MFBLqw7nVNIYNoz//oiG5+Cwj4UIpgGYR58tayQwJzLy8kcODxs53E5HN7AI4fy12WW2Nxhy0e5X+rk7Ia286yBMvtq6/gDb7bjW6TkRnEAAAAASUVORK5CYII=)](https://github.com/google/adk-python)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+**A trading console where every agent decision explains itself.** A personal project by Moncef Abad.
+
+**Live demo:** https://agentic-trading-redesign.vercel.app
+
+Two agents built on Google's [Agent Development Kit (ADK)](https://google.github.io/adk-docs/) talk over the [agent-to-agent (A2A) protocol](https://github.com/google/A2A). A strategy agent (AlphaBot) proposes trades from a moving-average crossover, a risk agent (RiskGuard) approves or blocks them with rule-based checks, and a simulator runs them on a synthetic market with a reproducible seed. The console shows every step of each day: signal → proposal → risk review → execution → portfolio effect.
+
+![Results: decision timeline beside the price chart, with the run's finding at the top](design/screenshots/build/BuildResultsLight.png)
+
+What the console adds:
+
+- **Decision timeline synced with the chart.** Ten day states, each with its own glyph, label and plain-language reason.
+- **Rejections that explain themselves.** The rule, the limit, the actual value and by how much.
+- **Outages that never look like risk decisions.** If RiskGuard doesn't answer, the day is "no risk review", not "rejected", and the run says "Completed with errors".
+- **A pre-run check** that catches settings that would block every trade, with one-click fixes and the maths shown.
+- **Trade detail** with the A2A request and response and the raw record; table view and CSV export.
+- **390px layout, dark mode, keyboard and screen reader support.**
+
+Engineering notes: 12× faster at 1,000 simulated days (55.7 s → 4.6 s) with byte-identical decisions; Lighthouse 100 desktop / 95 mobile on the setup page; 0 axe-core violations. Method and evidence in [`design/`](design/).
+
+Run it locally: `uv sync`, then `uv run python -m riskguard`, `uv run python -m alphabot` and `uv run uvicorn simulator.main:app --port 8000` in three terminals, and open http://127.0.0.1:8000. The first-version page is still at `/classic`.
+
+## About the agents and simulator
 
 This project demonstrates an agent-based trading system simulation featuring distinct agents for trading logic and risk management, communicating via the Agent-to-Agent (A2A) protocol. It includes a web-based simulator UI to configure, run, and visualize trading strategy performance.
 
 **Disclaimer:** ⚠️ This application is intended for **educational and demonstration purposes only**. It does not constitute financial, investment, legal, or trading advice. Trading involves significant risk, and you could lose your entire investment. **Do not use this application for actual trading decisions or with real money.** Use at your own risk.
 
-![Agentic Trading Simulator Overview](agentic-trading-simulator.png)
 
 ## Features
 
@@ -166,6 +186,6 @@ The script will:
 
 Contributions are welcome! Please feel free to submit pull requests or open issues.
 
-## License
+## Credits and licence
 
-This project is licensed under the Apache License 2.0 - see the [LICENSE file](LICENSE) for details.
+The agents, the simulator engine and the A2A setup come from [kweinmeister/agentic-trading](https://github.com/kweinmeister/agentic-trading), an open-source Google ADK/A2A sample licensed under the Apache License 2.0; this project keeps that licence (see [LICENSE](LICENSE)). This project isn't affiliated with Google or the sample's author. Files changed by Moncef Abad are listed in [CHANGES.md](CHANGES.md) and carry a "Modified by" or "Added by" note. Simulation only, with synthetic data; not financial advice.

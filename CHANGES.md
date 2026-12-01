@@ -10,7 +10,7 @@ The agents' trading decisions are unchanged: seed 1234 at 100, 500 and 1,000 day
 
 | File | Change |
 |---|---|
-| `README.md` | Note at the top about the independent redesign |
+| `README.md` | Project description and live demo at the top; "Credits and licence" section at the bottom |
 | `.gitignore` | Ignores `.vercel` |
 | `pyproject.toml`, `uv.lock` | Dev dependency `playwright`; pytest marker `e2e` |
 | `common/models.py` | Optional fields on `RiskCheckResult` (`rule`, `limit`, `actual`, `review`) and `TradeOutcome` (`signal`, `short_sma`, `long_sma`, `rule`, `limit`, `actual`, `review`) |
