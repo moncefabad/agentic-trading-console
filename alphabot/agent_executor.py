@@ -1,4 +1,5 @@
-# Modified by Moncef Abad, 2026: bound the ADK session events copied per step.
+# Modified by Moncef Abad, 2026: bound the ADK session events copied per step;
+# pass AlphaBot's decision details (event metadata) through to TradeOutcome.
 """Agent Executor for the AlphaBot agent."""
 
 import logging
@@ -129,6 +130,7 @@ class AlphaBotAgentExecutor(AgentExecutor):
             # 2. Process ADK Output and Wrap in a `TradeOutcome` and `Artifact`
             final_reason_text = "Reason not provided."
             captured_state_delta = {}
+            decision_details: dict = {}
             async for event in self._adk_runner.run_async(
                 user_id="a2a_user",
                 session_id=session_id_for_adk,
@@ -137,6 +139,11 @@ class AlphaBotAgentExecutor(AgentExecutor):
             ):
                 if event.actions and event.actions.state_delta:
                     captured_state_delta.update(event.actions.state_delta)
+                if event.custom_metadata and isinstance(
+                    event.custom_metadata.get("decision"),
+                    dict,
+                ):
+                    decision_details.update(event.custom_metadata["decision"])
                 if event.is_final_response() and event.content and event.content.parts:
                     text_part = next(
                         (p for p in event.content.parts if hasattr(p, "text")),
@@ -164,7 +171,9 @@ class AlphaBotAgentExecutor(AgentExecutor):
                     "status": TradeStatus.NO_ACTION,
                     "reason": final_reason_text,
                 }
-            outcome = TradeOutcome.model_validate(trade_decision)
+            outcome = TradeOutcome.model_validate(
+                {**decision_details, **trade_decision}
+            )
 
             # Save the result as artifact
             await updater.add_artifact(

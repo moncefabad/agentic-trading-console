@@ -416,3 +416,67 @@ async def test_execute_missing_context_id_raises_value_error(
     with pytest.raises(ValueError, match="Context ID is missing, cannot execute."):
         await executor.execute(context, event_queue)
     await event_queue.close()
+
+
+# Added by Moncef Abad, 2026: decision metadata reaches the TradeOutcome artifact.
+@pytest.mark.asyncio
+async def test_execute_passes_decision_details(
+    mock_runner_factory,
+    event_queue,
+    alphabot_message_factory,
+    adk_session,
+) -> None:
+    """Signal, SMAs and RiskGuard's verdict from event metadata appear in the outcome."""
+    runner = mock_runner_factory("alphabot.agent_executor")
+    request_message = alphabot_message_factory(
+        historical_prices=[98, 99, 100, 101, 105, 110],
+        portfolio_state={"cash": 100000, "shares": 100, "total_value": 110000},
+    )
+    context = RequestContext(
+        ServerCallContext(),
+        request=MessageSendParams(message=request_message),
+        context_id="ctx-decision",
+        task_id="task-decision",
+    )
+    runner.session_service.get_session = AsyncMock(return_value=None)
+    runner.session_service.create_session = AsyncMock(return_value=adk_session)
+    proposal = {"action": "SELL", "ticker": "TECH", "quantity": 100, "price": 107.13}
+
+    async def run():
+        yield Event(
+            author="AlphaBot",
+            actions=EventActions(state_delta={"rejected_trade_proposal": proposal}),
+            custom_metadata={
+                "decision": {
+                    "signal": "SELL",
+                    "short_sma": 107.65,
+                    "long_sma": 107.75,
+                    "rule": "max_position_size",
+                    "limit": 10000.0,
+                    "actual": 10712.53,
+                    "review": "completed",
+                }
+            },
+            content=genai_types.Content(
+                parts=[
+                    genai_types.Part(
+                        text="Trade Rejected (A2A): Exceeds max position size per trade ($10712.53 > $10000.00)"
+                    )
+                ]
+            ),
+            turn_complete=True,
+        )
+
+    runner.run_async.return_value = run()
+    executor = AlphaBotAgentExecutor()
+    executor._adk_runner = runner
+    await executor.execute(context, event_queue)
+    message, _ = await get_executor_results(event_queue)
+    data = get_data_parts(message.artifact.parts)[0]
+    assert data["status"] == "REJECTED"
+    assert data["signal"] == "SELL"
+    assert data["short_sma"] == 107.65
+    assert data["rule"] == "max_position_size"
+    assert data["actual"] == 10712.53
+    assert data["review"] == "completed"
+    assert data["trade_proposal"]["action"] == "SELL"

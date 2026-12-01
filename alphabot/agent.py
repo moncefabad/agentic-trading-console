@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: attach decision details (signal, SMAs, risk verdict) as event metadata.
 """AlphaBot ADK Agent."""
 
 import logging
@@ -48,6 +49,29 @@ class AlphaBotAgent(BaseAgent):
         self.tools = [a2a_tool]
         self.ticker = stock_ticker
         logger.debug(f"[{self.name}] Initialized with ticker: {self.ticker}")
+
+    @staticmethod
+    def _decision(
+        signal: str | None = None,
+        sma_short: float | None = None,
+        sma_long: float | None = None,
+        risk: dict | None = None,
+    ) -> dict[str, Any]:
+        """Build event metadata describing the decision, for callers that show it.
+
+        Carried in ``Event.custom_metadata`` so it never touches session state
+        or the decision logic. Keys with no value are omitted.
+        """
+        details: dict[str, Any] = {
+            "signal": signal,
+            "short_sma": sma_short,
+            "long_sma": sma_long,
+        }
+        if risk:
+            details.update(
+                {k: risk.get(k) for k in ("rule", "limit", "actual", "review")}
+            )
+        return {"decision": {k: v for k, v in details.items() if v is not None}}
 
     def _calculate_indicators(
         self,
@@ -407,6 +431,7 @@ class AlphaBotAgent(BaseAgent):
                 content=genai_types.Content(
                     parts=[genai_types.Part(text="No signal yet (calculating SMAs).")],
                 ),
+                custom_metadata=self._decision(None, sma_short, sma_long),
                 turn_complete=True,
             )
             logger.info(
@@ -436,6 +461,7 @@ class AlphaBotAgent(BaseAgent):
                     ],
                 ),
                 actions=EventActions(state_delta={"should_be_long": False}),
+                custom_metadata=self._decision(signal, sma_short, sma_long),
                 turn_complete=True,
             )
             logger.info(
@@ -458,6 +484,7 @@ class AlphaBotAgent(BaseAgent):
                 content=genai_types.Content(
                     parts=[genai_types.Part(text=f"No signal ({reason_no_signal}).")],
                 ),
+                custom_metadata=self._decision(None, sma_short, sma_long),
                 turn_complete=True,
             )
             logger.info(
@@ -485,6 +512,7 @@ class AlphaBotAgent(BaseAgent):
                 content=genai_types.Content(
                     parts=[genai_types.Part(text=reason_no_trade)],
                 ),
+                custom_metadata=self._decision(signal, sma_short, sma_long),
                 turn_complete=True,
             )
             return
@@ -520,6 +548,7 @@ class AlphaBotAgent(BaseAgent):
                 content=genai_types.Content(
                     parts=[genai_types.Part(text="Error during risk check.")],
                 ),
+                custom_metadata=self._decision(signal, sma_short, sma_long),
                 turn_complete=True,
             )
             logger.info(
@@ -540,6 +569,7 @@ class AlphaBotAgent(BaseAgent):
                         ),
                     ],
                 ),
+                custom_metadata=self._decision(signal, sma_short, sma_long),
                 turn_complete=True,
             )
             logger.info(
@@ -552,6 +582,12 @@ class AlphaBotAgent(BaseAgent):
             trade_proposal,
             signal,
             ctx.invocation_id,
+        )
+        final_event.custom_metadata = self._decision(
+            signal,
+            sma_short,
+            sma_long,
+            risk_result,
         )
         logger.info(
             f"[{self.name} ({invocation_id_short})] Yielding final event: {final_event.content.parts[0].text if final_event.content and final_event.content.parts else 'No Content'}, StateDelta: {final_event.actions.state_delta if final_event.actions else 'No Actions'}",

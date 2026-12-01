@@ -722,3 +722,85 @@ def test_determine_trade_proposal_rejected_history(agent: AlphaBotAgent) -> None
     )
     assert proposal is not None
     assert proposal["ticker"] == "OTHER"
+
+
+# Added by Moncef Abad, 2026: decision details travel as event metadata.
+@pytest.mark.asyncio
+async def test_final_event_carries_signal_smas_and_verdict(
+    agent: AlphaBotAgent,
+    adk_ctx: InvocationContext,
+    alphabot_input_data_factory,
+    historical_prices_buy_signal,
+) -> None:
+    """A proposed trade's final event carries signal, SMAs and RiskGuard's verdict."""
+    adk_ctx.session.state = {"should_be_long": False}
+    verdict = {
+        "approved": False,
+        "reason": "Exceeds max position size per trade",
+        "rule": "max_position_size",
+        "limit": 10000.0,
+        "actual": 12900.0,
+        "review": "completed",
+    }
+    with patch.object(A2ARiskCheckTool, "run_async") as mock_run_async:
+        mock_run_async.return_value = Event(
+            author="a2a_risk_check",
+            content=genai_types.Content(
+                parts=[
+                    genai_types.Part(
+                        function_response=genai_types.FunctionResponse(
+                            name="risk_check_result", response=verdict
+                        )
+                    )
+                ]
+            ),
+            turn_complete=True,
+        )
+        input_data = alphabot_input_data_factory(
+            historical_prices=historical_prices_buy_signal,
+            current_price=129.0,
+            day=35,
+            portfolio_state={"cash": 10000, "shares": 0, "total_value": 10000},
+        )
+        adk_ctx.user_content = genai_types.Content(
+            parts=[genai_types.Part(text=input_data.model_dump_json())]
+        )
+        events = [e async for e in agent._run_async_impl(adk_ctx)]
+    final = events[-1]
+    assert final.custom_metadata is not None
+    decision = final.custom_metadata["decision"]
+    assert decision["signal"] == "BUY"
+    assert isinstance(decision["short_sma"], float)
+    assert isinstance(decision["long_sma"], float)
+    assert decision["short_sma"] > decision["long_sma"]
+    assert decision["rule"] == "max_position_size"
+    assert decision["limit"] == 10000.0
+    assert decision["review"] == "completed"
+    # Session-visible behaviour is unchanged.
+    assert "rejected_trade_proposal" in final.actions.state_delta
+    assert "decision" not in final.actions.state_delta
+
+
+@pytest.mark.asyncio
+async def test_no_signal_event_carries_smas(
+    agent: AlphaBotAgent,
+    adk_ctx: InvocationContext,
+    alphabot_input_data_factory,
+) -> None:
+    """A no-signal day still reports both SMAs, and no signal."""
+    prices = [100.0 + (i % 3) * 0.1 for i in range(40)]
+    input_data = alphabot_input_data_factory(
+        historical_prices=prices,
+        current_price=prices[-1],
+        day=40,
+        portfolio_state={"cash": 10000, "shares": 0, "total_value": 10000},
+    )
+    adk_ctx.user_content = genai_types.Content(
+        parts=[genai_types.Part(text=input_data.model_dump_json())]
+    )
+    events = [e async for e in agent._run_async_impl(adk_ctx)]
+    metadata = events[-1].custom_metadata
+    assert metadata is not None
+    decision = metadata["decision"]
+    assert "signal" not in decision
+    assert set(decision) == {"short_sma", "long_sma"}
