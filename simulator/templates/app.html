@@ -1,2 +1,190 @@
-{# Added by Moncef Abad, 2026: redesigned UI (placeholder until the front end lands). #}
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Agentic Trading Simulator</title></head><body><main>Agentic Trading Simulator</main></body></html>
+{# Added by Moncef Abad, 2026: redesigned UI. Mirrors the Figma file "Agentic Trading Redesign". #}
+{% set d = defaults %}
+{% set groups = [
+  ("Strategy · AlphaBot", [
+    ("alphabot_short_sma", "Short SMA", d.alphabot_short_sma, "", "days", "1", "Days in the fast average. A BUY signal fires when it crosses above the slow one."),
+    ("alphabot_long_sma", "Long SMA", d.alphabot_long_sma, "", "days", "1", "Days in the slow average. No signals until this many prices exist."),
+    ("alphabot_trade_qty", "Trade quantity", d.alphabot_trade_qty, "", "sh", "1", "Shares per trade. Trade value = quantity × price."),
+  ]),
+  ("Risk rules · RiskGuard", [
+    ("riskguard_max_pos_size", "Max trade size", "{:,.0f}".format(d.riskguard_max_pos_size), "$", "", "100", "RiskGuard rejects any single trade worth more. Applies to BUYs and SELLs."),
+    ("riskguard_max_concentration", "Max concentration", d.riskguard_max_concentration, "", "%", "1", "RiskGuard rejects a BUY if the holding would exceed this share of the portfolio."),
+  ]),
+  ("Market · synthetic", [
+    ("sim_days", "Days", d.sim_days, "", "days", "1", "Length of the simulated run." ~ (" Online demo: up to %d."|format(max_days) if demo else "")),
+    ("sim_initial_price", "Starting price", "%.2f"|format(d.sim_initial_price), "$", "", "0.01", "Asset price on day 0."),
+    ("sim_volatility", "Volatility", "%.1f"|format(d.sim_volatility * 100), "", "%/day", "0.1", "Daily price swing. 2% means a typical day moves about ±2%."),
+    ("sim_trend", "Drift", "%.2f"|format(d.sim_trend * 100), "", "%/day", "0.01", "Average daily change. +0.05% compounds to about +13% over 252 simulated days."),
+    ("sim_seed", "Seed", "", "", "", "1", "The same seed and settings replay the same market. Leave empty for a new one."),
+  ]),
+] %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agentic Trading Simulator · independent redesign</title>
+    <meta name="description" content="See every decision two A2A agents make, day by day: signal, proposal, risk review, execution and portfolio effect. Simulation with synthetic data." />
+    <script>
+      try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+    <link rel="preload" href="/static/fonts/inter/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/static/fonts/inter/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/css/fonts.css" />
+    <link rel="stylesheet" href="/static/css/tokens.css" />
+    <link rel="stylesheet" href="/static/css/app.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.5 L14 13 H2 Z' fill='%231F5FBF'/%3E%3C/svg%3E" />
+    <script type="module" src="/static/js/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to results</a>
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-name">Agentic Trading Simulator</h1>
+        <span class="brand-sub">Independent redesign of an open-source ADK/A2A sample</span>
+      </div>
+      <span class="topbar-spacer"></span>
+      <span class="sim-label" id="sim-label">Simulated · synthetic data</span>
+      <label class="theme-select desktop-only">
+        <span class="muted">Theme</span>
+        <select id="theme-select" aria-label="Theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <button class="btn btn-ghost desktop-only" type="button" data-open="about-dialog">About the demo</button>
+      <a class="btn btn-ghost desktop-only" href="https://github.com/moncefabad/agentic-trading-redesign">GitHub</a>
+      <button class="btn btn-ghost menu-btn" type="button" data-open="menu-dialog" aria-haspopup="dialog">Menu</button>
+    </header>
+
+    <div class="layout" id="layout" data-view="setup" data-tab="chart">
+      <aside class="settings" id="settings" aria-labelledby="settings-title">
+        <form id="run-form" novalidate>
+          <div style="display:flex;flex-direction:column;gap:var(--space-5)">
+            <div>
+              <h2 class="t-title" id="settings-title">Run setup</h2>
+              <p class="t-caption muted">Every setting changes what AlphaBot proposes or what RiskGuard allows.</p>
+            </div>
+            <div class="error-summary" id="error-summary" role="alert" tabindex="-1" hidden></div>
+            <div class="presets" role="group" aria-label="Presets">
+              <span class="t-micro muted">Presets</span>
+              <button type="button" class="chip" data-preset="default" aria-pressed="true">Default</button>
+              <button type="button" class="chip" data-preset="calm" aria-pressed="false">Calm market</button>
+              <button type="button" class="chip" data-preset="volatile" aria-pressed="false">Volatile</button>
+              <button type="button" class="chip" data-preset="tight" aria-pressed="false">Tight risk</button>
+            </div>
+            {% for title, fields in groups %}
+            <fieldset>
+              <legend>{{ title }}</legend>
+              {% for name, label, value, prefix, unit, step, help in fields %}
+              <div class="field" id="field-{{ name }}">
+                <div class="field-row">
+                  <label for="{{ name }}">{{ label }}</label>
+                  <span class="input-wrap">
+                    {% if prefix %}<span class="prefix" aria-hidden="true">{{ prefix }}</span>{% endif %}
+                    <input id="{{ name }}" name="{{ name }}" type="text" inputmode="decimal" value="{{ value }}" data-step="{{ step }}" aria-describedby="help-{{ name }}" autocomplete="off" {% if name == "sim_seed" %}placeholder="random"{% endif %} />
+                    {% if unit %}<span class="unit" aria-hidden="true">{{ unit }}</span>{% endif %}
+                  </span>
+                </div>
+                <p class="help" id="help-{{ name }}" data-default="{{ help }}">{{ help }}</p>
+              </div>
+              {% endfor %}
+            </fieldset>
+            {% endfor %}
+            <details class="advanced">
+              <summary>Advanced: starting cash{% if not demo %}, service URLs{% else %}, simulate an outage{% endif %}</summary>
+              <div class="field" id="field-sim_initial_cash">
+                <div class="field-row">
+                  <label for="sim_initial_cash">Starting cash</label>
+                  <span class="input-wrap"><span class="prefix" aria-hidden="true">$</span><input id="sim_initial_cash" name="sim_initial_cash" type="text" inputmode="decimal" value="{{ '{:,.0f}'.format(d.sim_initial_cash) }}" aria-describedby="help-sim_initial_cash" autocomplete="off" /></span>
+                </div>
+                <p class="help" id="help-sim_initial_cash" data-default="Portfolio cash on day 0.">Portfolio cash on day 0.</p>
+              </div>
+              {% if demo %}
+              <div class="field" id="field-simulate_riskguard_outage_from_day">
+                <div class="field-row">
+                  <label for="simulate_riskguard_outage_from_day">Simulate a RiskGuard outage from day</label>
+                  <span class="input-wrap"><input id="simulate_riskguard_outage_from_day" name="simulate_riskguard_outage_from_day" type="text" inputmode="numeric" value="" placeholder="off" aria-describedby="help-simulate_riskguard_outage_from_day" autocomplete="off" /></span>
+                </div>
+                <p class="help" id="help-simulate_riskguard_outage_from_day" data-default="Demo only. RiskGuard stops answering from this day, so you can see what an outage looks like.">Demo only. RiskGuard stops answering from this day, so you can see what an outage looks like.</p>
+              </div>
+              {% endif %}
+              {% if not demo %}
+              {% for name, label, value in [("alphabot_url", "AlphaBot URL", d.alphabot_url), ("riskguard_url", "RiskGuard URL", d.riskguard_url)] %}
+              <div class="field" id="field-{{ name }}">
+                <div class="field-row">
+                  <label for="{{ name }}">{{ label }}</label>
+                  <span class="input-wrap"><input id="{{ name }}" name="{{ name }}" type="url" value="{{ value }}" aria-describedby="help-{{ name }}" autocomplete="off" /></span>
+                </div>
+                <p class="help" id="help-{{ name }}" data-default="Where the agent is running.">Where the agent is running.</p>
+              </div>
+              {% endfor %}
+              {% endif %}
+            </details>
+            <div id="prerun" role="status" aria-live="polite"></div>
+            <button class="btn btn-primary btn-block" id="run-btn" type="submit">Run simulation</button>
+            <p class="t-caption muted">Simulation with synthetic data; not financial advice.</p>
+          </div>
+        </form>
+      </aside>
+
+      <main class="main" id="main" tabindex="-1">
+        <div class="status" id="status" data-state="ready">
+          <div class="status-text"><p class="status-title" id="status-title">Ready.</p><p class="status-detail" id="status-detail">Runs use synthetic prices, not market data.</p></div>
+        </div>
+        <div class="summary-bar" id="summary-bar" hidden></div>
+        <dl class="stats" id="stats" hidden></dl>
+        <div class="narrow-tabs" id="narrow-tabs" role="tablist" aria-label="Results view" hidden>
+          <button role="tab" id="tab-chart" aria-selected="true" aria-controls="chart-area">Chart</button>
+          <button role="tab" id="tab-decisions" aria-selected="false" aria-controls="side">Decisions</button>
+          <button role="tab" id="tab-details" aria-selected="false" aria-controls="side">Details</button>
+        </div>
+        <div class="chart-area" id="chart-area" hidden>
+          <div class="view-switch" role="group" aria-label="Show results as">
+            <button class="chip" type="button" id="view-chart" aria-pressed="true">Chart</button>
+            <button class="chip" type="button" id="view-table" aria-pressed="false">Table</button>
+            <button class="btn btn-ghost narrow-only" type="button" id="narrow-view-toggle">View as table</button>
+            <span class="spacer"></span>
+            <span class="t-caption muted" id="view-range"></span>
+            <button class="btn btn-secondary" type="button" id="export-csv">Export CSV</button>
+          </div>
+          <div id="charts" style="display:flex;flex-direction:column;gap:var(--space-4)"></div>
+          <div id="table-view" hidden></div>
+        </div>
+        <section class="empty" id="empty" aria-labelledby="empty-title"></section>
+        <section class="card explain" id="failed" hidden></section>
+      </main>
+
+      <aside class="side" id="side" aria-label="Decisions"></aside>
+    </div>
+
+    <footer class="site-footer">Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trading, Apache-2.0). Not affiliated with Google or the original author. Simulation with synthetic data; not financial advice.{% if demo %} The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced.{% endif %}</footer>
+
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <h2 class="t-title" id="about-title">About the demo</h2>
+      <p>AlphaBot proposes trades from a moving-average crossover. RiskGuard approves or rejects each proposal against risk rules. The simulator runs the market and executes approved trades. They talk over the A2A protocol.</p>
+      <p>This is an independent redesign of an open-source ADK/A2A sample. It makes every decision visible: signal, proposal, risk review, execution and portfolio effect.</p>
+      {% if demo %}<p>The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced. Runs are limited to {{ max_days }} days.</p>{% endif %}
+      <p class="muted">Simulation with synthetic data; not financial advice. Prices are a random walk, so results say nothing about real markets.</p>
+      <form method="dialog"><button class="btn btn-secondary">Close</button></form>
+    </dialog>
+    <dialog id="menu-dialog" aria-labelledby="menu-title">
+      <h2 class="t-title" id="menu-title">Menu</h2>
+      <div class="menu-items">
+        <button class="btn btn-secondary" type="button" data-open="about-dialog">About the demo</button>
+        <a class="btn btn-secondary" href="https://github.com/moncefabad/agentic-trading-redesign">GitHub</a>
+        <div role="radiogroup" aria-labelledby="theme-label" class="theme-group">
+          <span id="theme-label" class="t-micro muted" style="align-self:center;margin-right:var(--space-2)">Theme</span>
+          <button type="button" class="chip" role="radio" data-theme-choice="system">System</button>
+          <button type="button" class="chip" role="radio" data-theme-choice="light">Light</button>
+          <button type="button" class="chip" role="radio" data-theme-choice="dark">Dark</button>
+        </div>
+        <p class="t-caption muted">Remembered on this device.</p>
+        <form method="dialog"><button class="btn btn-secondary btn-block">Close menu</button></form>
+      </div>
+    </dialog>
+    <div class="sr-only" id="announcer" aria-live="polite"></div>
+    <script type="application/json" id="app-config">{{ {"environment": environment, "demo": demo, "maxDays": max_days, "defaults": defaults} | tojson }}</script>
+  </body>
+</html>
