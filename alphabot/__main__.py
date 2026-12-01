@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: build_app() extracted from main() for in-process hosting.
 """Command-line interface for the AlphaBot agent."""
 
 import logging
@@ -49,30 +50,13 @@ def create_app(agent_card, request_handler) -> FastAPI:
     return app
 
 
-@click.command()
-@click.option(
-    "--host",
-    default=alphabot_default_host,
-    help="Host to bind the server to.",
-)
-@click.option(
-    "--port",
-    default=alphabot_default_port,
-    help="Port to bind the server to.",
-)
-@click.option(
-    "--proxy-headers",
-    is_flag=True,
-    default=False,
-    help="Enable proxy headers.",
-)
-def main(host: str, port: int, proxy_headers: bool) -> None:
-    """Run the AlphaBot agent as an A2A server."""
-    logger.info("Configuring AlphaBot A2A server...")
+def build_app(card_url: str) -> FastAPI:
+    """Build the AlphaBot A2A app whose agent card advertises ``card_url``.
 
-    # Define the Agent Card for AlphaBot
+    Added by Moncef Abad, 2026: extracted from ``main`` (unchanged logic) so the
+    online demo can host the agent in-process.
+    """
     try:
-        card_url = get_service_url("ALPHABOT_SERVICE_URL", host, port)
         agent_card = AgentCard(
             name="AlphaBot Agent",
             description="Trading agent that analyzes market data and portfolio state to propose trades.",
@@ -135,6 +119,34 @@ def main(host: str, port: int, proxy_headers: bool) -> None:
     except Exception:
         logger.exception("Error initializing routes and FastAPI application")
         raise
+
+    return app
+
+
+@click.command()
+@click.option(
+    "--host",
+    default=alphabot_default_host,
+    help="Host to bind the server to.",
+)
+@click.option(
+    "--port",
+    default=alphabot_default_port,
+    help="Port to bind the server to.",
+)
+@click.option(
+    "--proxy-headers",
+    is_flag=True,
+    default=False,
+    help="Enable proxy headers.",
+)
+def main(host: str, port: int, proxy_headers: bool) -> None:
+    """Run the AlphaBot agent as an A2A server."""
+    logger.info("Configuring AlphaBot A2A server...")
+
+    # Define the Agent Card for AlphaBot
+    card_url = get_service_url("ALPHABOT_SERVICE_URL", host, port)
+    app = build_app(card_url)
 
     # Start the Server
     import uvicorn

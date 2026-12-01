@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: build_app() extracted from main() for in-process hosting.
 """Command-line interface for the RiskGuard agent."""
 
 import logging
@@ -49,29 +50,13 @@ def create_app(agent_card, request_handler) -> FastAPI:
     return app
 
 
-@click.command()
-@click.option(
-    "--host",
-    default=riskguard_default_host,
-    help="Host to bind the server to.",
-)
-@click.option(
-    "--port",
-    default=riskguard_default_port,
-    help="Port to bind the server to.",
-)
-@click.option(
-    "--proxy-headers",
-    is_flag=True,
-    default=False,
-    help="Enable proxy headers.",
-)
-def main(host: str, port: int, proxy_headers: bool) -> None:
-    """Run the RiskGuard ADK agent as an A2A server."""
-    logger.info("Configuring RiskGuard A2A server...")
+def build_app(card_url: str) -> FastAPI:
+    """Build the RiskGuard A2A app whose agent card advertises ``card_url``.
 
+    Added by Moncef Abad, 2026: extracted from ``main`` (unchanged logic) so the
+    online demo can host the agent in-process.
+    """
     try:
-        card_url = get_service_url("RISKGUARD_SERVICE_URL", host, port)
         agent_card = AgentCard(
             name=riskguard_adk_agent.name,
             description=riskguard_adk_agent.description,
@@ -132,6 +117,33 @@ def main(host: str, port: int, proxy_headers: bool) -> None:
     except Exception:
         logger.exception("Error initializing routes and FastAPI application")
         raise
+
+    return app
+
+
+@click.command()
+@click.option(
+    "--host",
+    default=riskguard_default_host,
+    help="Host to bind the server to.",
+)
+@click.option(
+    "--port",
+    default=riskguard_default_port,
+    help="Port to bind the server to.",
+)
+@click.option(
+    "--proxy-headers",
+    is_flag=True,
+    default=False,
+    help="Enable proxy headers.",
+)
+def main(host: str, port: int, proxy_headers: bool) -> None:
+    """Run the RiskGuard ADK agent as an A2A server."""
+    logger.info("Configuring RiskGuard A2A server...")
+
+    card_url = get_service_url("RISKGUARD_SERVICE_URL", host, port)
+    app = build_app(card_url)
 
     # Start the Server
     import uvicorn
