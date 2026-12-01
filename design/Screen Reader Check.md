@@ -1,5 +1,7 @@
 # Screen Reader Check
 
+**Result (2026-12-01): Run by Moncef, all steps passed.** VoiceOver on the preview deployment `nol0ymz21`.
+
 A 10-minute VoiceOver pass over the redesigned simulator. It checks that the decision chain can be followed without seeing the screen: setup, the pre-run warning, run progress, the timeline, trade detail and an outage.
 
 The expected text below comes from the running app (captured from the live region and the accessible names on 2026-12-01). VoiceOver adds role and position words ("button", "selected", "3 of 41"), and its exact phrasing varies by version. Judge the **content and the order**, not the exact wording.

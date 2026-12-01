@@ -104,3 +104,9 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 - axe-core: before, 1 critical and 2 serious rule failures on the results page; after, 0 of any impact on 8 checks (4 screens × light/dark).
 - Lighthouse, setup page, same tool version and throttling: desktop 64 → 100 performance, 84 → 100 accessibility; mobile 56 → 95 and 84 → 100.
 - **Caveats to keep in the story:** Lighthouse measures only the setup page (results need a run). Local responses weren't gzip-compressed. Plotly is deferred until results render, which is why setup is fast.
+
+## 2026-12-01 · Bug reported upstream
+- **Issue:** https://github.com/kweinmeister/agentic-trading/issues/175, "Max position size rule rejects SELLs that close an existing position".
+- **Posted:** 2026-12-01, with Moncef's OK, text exactly as approved.
+- **Status:** open, no response yet. No follow-ups or comments without asking Moncef. Check the status again before quoting it anywhere.
+- **Case study wording:** "reported the issue to the ADK sample's maintainer".

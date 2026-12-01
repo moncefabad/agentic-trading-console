@@ -1,10 +1,10 @@
 # Upstream Issue Drafts
 
-Drafts for kweinmeister/agentic-trading. **Nothing here has been posted.** Each one needs Moncef's review and explicit OK first.
+Drafts for kweinmeister/agentic-trading. Draft 1 was posted with Moncef's OK on 2026-12-01. Anything else needs his review and explicit OK first. No follow-ups or comments without asking.
 
 | Draft | Status |
 |---|---|
-| 1. Max position size rule rejects SELLs that close a position | Final text below, waiting for Moncef's "post" (2026-12-01) |
+| 1. Max position size rule rejects SELLs that close a position | Posted 2026-12-01 as https://github.com/kweinmeister/agentic-trading/issues/175 (open, no response yet) |
 | 2. deploy_local.sh: Ctrl+C doesn't stop services (relates to #1) | Not posting (Moncef, 2026-12-01). |
 
 ---

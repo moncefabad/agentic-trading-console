@@ -137,3 +137,6 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Checks: 187 pytest, 11 JS unit, 8 e2e (new: finding link, explicit ticks, 390 order and tab count). axe: 0 violations on 8 checks. Decision logs at 100/500/1,000 days still byte-identical (0.86 / 2.33 / 4.68 s).
 - `Screen Reader Check.md` written for Moncef's VoiceOver pass on the preview.
 - Upstream issue: final text in `Upstream Issue Drafts.md`, repro re-run on clean upstream `main` @ `54ce8c6`. Waiting for "post". deploy_local.sh issue dropped.
+
+## 2026-12-01 — Screen reader check and preview QA
+- Run by Moncef, all steps passed (`Screen Reader Check.md`, VoiceOver on the preview `nol0ymz21`). Preview QA passed too. No fixes needed before production.
