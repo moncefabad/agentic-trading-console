@@ -2,6 +2,7 @@
 // Added by Moncef Abad, 2026. Styling comes from CSS tokens so light/dark both work.
 import { money } from "./format.js";
 import { MARKERS, LEGEND_LABEL } from "./states.js";
+import { dayTicks, valueAxis, priceAxisValues } from "./axes.js";
 
 const PLOTLY_URL = "https://cdn.plot.ly/plotly-basic-3.0.1.min.js";
 const PLOTLY_SRI = "sha384-f7DYOxgF8vFtWQJTH76yjeKSWvD1nr0M+XqZKbw8A11Af7XsTqZmRBvxrUcTgYW9";
@@ -25,15 +26,18 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 
 function baseLayout(total, yTitle, width = 900) {
   const muted = css("--text-secondary");
+  const n = Math.max(2, total);
+  const pad = Math.max(1, n * 0.03);
+  const xt = dayTicks(n, width < 520 ? 2 : 5);
   return {
-    margin: { l: 56, r: 12, t: 8, b: 30 },
+    margin: { l: 56, r: 30, t: 8, b: 36 },
     paper_bgcolor: css("--bg-surface"),
     plot_bgcolor: css("--bg-plot"),
     font: { family: css("--font-figures"), size: 12, color: muted },
     showlegend: false,
     hovermode: "closest",
     hoverlabel: { bgcolor: css("--bg-surface"), bordercolor: css("--border-strong"), font: { color: css("--text-primary"), family: css("--font-ui"), size: 12 } },
-    xaxis: { range: [1, Math.max(2, total)], showgrid: false, zeroline: false, tickprefix: "Day ", ticks: "", fixedrange: true, color: muted, tickangle: 0, nticks: width < 520 ? 3 : 8 },
+    xaxis: { range: [1 - pad, n + pad], showgrid: false, zeroline: false, ticks: "", fixedrange: true, color: muted, tickangle: 0, ticklabelstandoff: 8, tickmode: "array", tickvals: xt, ticktext: xt.map((d) => `Day ${d}`) },
     yaxis: { gridcolor: css("--chart-grid"), zeroline: false, ticks: "", fixedrange: true, color: muted, title: { text: yTitle } },
     shapes: [],
     annotations: [],
@@ -79,6 +83,8 @@ export async function renderPrice(el, { records, params, total, selected }, onPi
   const layout = baseLayout(total, "", el.clientWidth);
   layout.yaxis.tickprefix = "$";
   layout.yaxis.tickformat = ",.0f";
+  const py = valueAxis(priceAxisValues(records.flatMap((r) => [r.price, r.sma_short, r.sma_long]), cap));
+  Object.assign(layout.yaxis, { range: py.range, tickmode: "array", tickvals: py.ticks, ticktext: py.ticks.map((t) => money(t, !Number.isInteger(t))) });
   layout.shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: cap, y1: cap, line: { color: css("--chart-limit"), width: 1.5, dash: "dash" } });
   const sel = records.find((r) => r.day === selected);
   if (sel) {
@@ -103,7 +109,8 @@ export async function renderValue(el, { records, total, selected }, onPick) {
   layout.margin.l = 72;
   layout.yaxis.tickprefix = "$";
   layout.yaxis.tickformat = ",.0f";
-  layout.yaxis.nticks = 4;
+  const vy = valueAxis(values, 3);
+  Object.assign(layout.yaxis, { range: vy.range, tickmode: "array", tickvals: vy.ticks, ticktext: vy.ticks.map((t) => money(t)) });
   let start = null;
   records.forEach((r, i) => {
     const holding = r.portfolio_after.shares > 0;

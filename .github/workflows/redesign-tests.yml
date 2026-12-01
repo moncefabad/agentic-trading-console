@@ -44,7 +44,7 @@ jobs:
         run: uv run pytest -m "not e2e"
 
       - name: JavaScript unit tests
-        run: node --test tests/js/prerun.test.mjs
+        run: node --test tests/js/prerun.test.mjs tests/js/axes.test.mjs
 
   e2e:
     # Playwright 1.55 supports Ubuntu 24.04; ubuntu-latest has moved to 26.04.
