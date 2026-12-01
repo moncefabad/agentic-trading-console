@@ -120,3 +120,7 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 ## 2026-12-01 · Published
 - **Case study:** https://moncef.co/work/agentic-trading. Usability section is a marked placeholder until Moncef sends his 3 session notes; use only what's in them.
 - **Figma prototype:** not linked; needs Moncef's OK to make it public.
+
+## 2026-12-01 · Renamed to agentic-trading-console
+- Repo: https://github.com/moncefabad/agentic-trading-console (GitHub 301-redirects the old name, so issue #175's link keeps working).
+- Live demo: https://agentic-trading-console.vercel.app. The old https://agentic-trading-redesign.vercel.app 308-redirects, paths and query strings included.

@@ -54,7 +54,7 @@
         </select>
       </label>
       <button class="btn btn-ghost desktop-only" type="button" data-open="about-dialog">About</button>
-      <a class="btn btn-ghost desktop-only" href="https://github.com/moncefabad/agentic-trading-redesign">GitHub</a>
+      <a class="btn btn-ghost desktop-only" href="https://github.com/moncefabad/agentic-trading-console">GitHub</a>
       <button class="btn btn-ghost menu-btn" type="button" data-open="menu-dialog" aria-haspopup="dialog">Menu</button>
     </header>
 
@@ -167,14 +167,14 @@
       <p>I swing trade and invest. The hard part of letting a strategy act on its own isn't the signal, it's trust. Why did it trade? Why didn't it? Was a "no" a risk decision, or something breaking? Agent tooling is racing ahead on autonomy and lagging on explainability, so I built this console to see what an agent trading tool looks like when every decision can be understood in a few seconds.</p>
       <p>Two agents built on Google's Agent Development Kit (ADK) talk over the agent-to-agent (A2A) protocol. AlphaBot proposes trades from a moving-average crossover. RiskGuard approves or blocks each proposal with rule-based risk checks. The simulator runs a synthetic market from a reproducible seed and executes approved trades. The console shows every step: signal, proposal, risk review, execution and portfolio effect.</p>
       {% if demo %}<p>The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced. Runs are limited to {{ max_days }} days.</p>{% endif %}
-      <p class="t-caption muted">Agents and simulator based on an open-source Google ADK/A2A sample (Apache-2.0). Simulation with synthetic data; not financial advice.</p>
+      <p class="t-caption muted">Agents and simulator based on an open-source Google ADK/A2A sample (Apache-2.0). Not affiliated with Google. Simulation with synthetic data; not financial advice.</p>
       <form method="dialog"><button class="btn btn-secondary">Close</button></form>
     </dialog>
     <dialog id="menu-dialog" aria-labelledby="menu-title">
       <h2 class="t-title" id="menu-title">Menu</h2>
       <div class="menu-items">
         <button class="btn btn-secondary" type="button" data-open="about-dialog">About</button>
-        <a class="btn btn-secondary" href="https://github.com/moncefabad/agentic-trading-redesign">GitHub</a>
+        <a class="btn btn-secondary" href="https://github.com/moncefabad/agentic-trading-console">GitHub</a>
         <div role="radiogroup" aria-labelledby="theme-label" class="theme-group">
           <span id="theme-label" class="t-micro muted" style="align-self:center;margin-right:var(--space-2)">Theme</span>
           <button type="button" class="chip" role="radio" data-theme-choice="system">System</button>

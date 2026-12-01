@@ -1,7 +1,7 @@
 // Added by Moncef Abad, 2026. Production checks for the live demo (run with Playwright + Chrome).
 const { chromium } = require('/Users/moncefabad/personal-portfolio/node_modules/playwright');
 const fs = require('fs');
-const U = 'https://agentic-trading-redesign.vercel.app/';
+const U = 'https://agentic-trading-console.vercel.app/';
 const out = process.argv[2];
 const results = [];
 const check = (name, ok, note = '') => { results.push({ name, ok, note }); console.log((ok ? 'PASS' : 'FAIL') + ' | ' + name + (note ? ' | ' + note : '')); };

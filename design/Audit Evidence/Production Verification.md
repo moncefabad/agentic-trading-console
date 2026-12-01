@@ -1,6 +1,6 @@
 # Production Verification
 
-Live URL: https://agentic-trading-redesign.vercel.app (Vercel, MandM team, Hobby). Deployed 2026-12-01 from commit `b204074` (deployment `cs3me6ezt`). It replaced the earlier production deployment that only returned 404s.
+Live URL: https://agentic-trading-console.vercel.app (Vercel, MandM team, Hobby). Checks below ran on 2026-12-01 at the earlier name, https://agentic-trading-redesign.vercel.app, which now 308-redirects to the new domain. Deployed 2026-12-01 from commit `b204074` (deployment `cs3me6ezt`). It replaced the earlier production deployment that only returned 404s.
 
 Method: Playwright with Chrome against the live URL (`Audit Evidence/capture/verify_prod.js`), plus curl for the status codes. Runs were spaced to stay inside the demo's rate limit (3 runs a minute, 20 an hour per IP).
 

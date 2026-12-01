@@ -6,7 +6,7 @@
 
 **A trading console where every agent decision explains itself.** A personal project by Moncef Abad.
 
-**Live demo:** https://agentic-trading-redesign.vercel.app
+**Live demo:** https://agentic-trading-console.vercel.app
 
 Two agents built on Google's [Agent Development Kit (ADK)](https://google.github.io/adk-docs/) talk over the [agent-to-agent (A2A) protocol](https://github.com/google/A2A). A strategy agent (AlphaBot) proposes trades from a moving-average crossover, a risk agent (RiskGuard) approves or blocks them with rule-based checks, and a simulator runs them on a synthetic market with a reproducible seed. The console shows every step of each day: signal → proposal → risk review → execution → portfolio effect.
 

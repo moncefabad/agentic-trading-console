@@ -154,3 +154,9 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - The recording was re-made after the copy change so the app header reads "A personal project · Google ADK + A2A" (`Recording/Full Flow Recording.mp4` replaced).
 - Screenshots of the case study: `screenshots/portfolio/` (desktop and mobile, browser light and dark; the portfolio itself has one dark theme).
 - Career assets drafted in `~/career-kit/Agentic Trading Simulator.md` (CV bullet, LinkedIn Projects entry, interview story, verified facts, wording rules) and logged in the proof-projects, LinkedIn, interview and tracker docs.
+
+## 2026-12-01 — Renamed to agentic-trading-console
+- GitHub: repo renamed to moncefabad/agentic-trading-console (old URL 301-redirects; issue #175's link keeps working). Local remote updated. Description is now the one-line promise; topics adk, a2a, agents, fastapi, plotly, accessibility, design-system.
+- Vercel: project renamed to agentic-trading-console; agentic-trading-console.vercel.app added as the production domain; agentic-trading-redesign.vercel.app kept as a 308 redirect (paths and query strings preserved). Hobby, no paid features.
+- Links updated in the README, the app's GitHub links, the case study, the repo website field and the career files. Historical records (posted issue text, older log entries, Lighthouse JSON) keep the old name, which redirects.
+- About credits now include "Not affiliated with Google." (About only; not in the footer or the case study body).
