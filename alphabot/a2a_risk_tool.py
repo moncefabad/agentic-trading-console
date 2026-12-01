@@ -268,7 +268,7 @@ class A2ARiskCheckTool(BaseTool):
                 nonlocal final_result_dict
                 try:
                     risk_result_model = RiskCheckResult.model_validate(part_data)
-                    final_result_dict = risk_result_model.model_dump()
+                    final_result_dict = risk_result_model.model_dump(exclude_none=True)
                 except ValidationError:
                     final_result_dict["reason"] = "Malformed response from RiskGuard"
 

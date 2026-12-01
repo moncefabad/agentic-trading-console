@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: optional structured decision fields (older agents omit them).
 """Data models for the agentic trading simulator."""
 
 from enum import StrEnum
@@ -47,11 +48,24 @@ class RiskCheckPayload(BaseModel):
     max_concentration: float = Field(default=DEFAULT_RISKGUARD_MAX_CONCENTRATION)
 
 
+ReviewStatus = Literal["completed", "unavailable", "error"]
+
+
 class RiskCheckResult(BaseModel):
     """Standardized result FROM RiskGuard for a risk assessment."""
 
     approved: bool
     reason: str = ""
+    # Optional structured verdict. ``rule`` names the rule that decided a
+    # rejection (None when approved); ``limit`` and ``actual`` are that rule's
+    # threshold and the proposal's value, in the rule's own unit.
+    rule: str | None = None
+    limit: float | None = None
+    actual: float | None = None
+    # Set by the caller (AlphaBot's A2A risk tool): "completed" when RiskGuard
+    # returned a verdict, "unavailable" when it could not be reached, "error"
+    # when it answered with something unusable. None means not reported.
+    review: ReviewStatus | None = None
 
 
 # --- Models for AlphaBot Agent ---
@@ -94,3 +108,11 @@ class TradeOutcome(BaseModel):
     status: TradeStatus
     reason: str
     trade_proposal: TradeProposal | None = None
+    # Optional decision details (None when not applicable or not reported).
+    signal: Literal["BUY", "SELL"] | None = None
+    short_sma: float | None = None
+    long_sma: float | None = None
+    rule: str | None = None
+    limit: float | None = None
+    actual: float | None = None
+    review: ReviewStatus | None = None

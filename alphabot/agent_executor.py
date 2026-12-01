@@ -168,7 +168,7 @@ class AlphaBotAgentExecutor(AgentExecutor):
 
             # Save the result as artifact
             await updater.add_artifact(
-                parts=[new_data_part(outcome.model_dump())],
+                parts=[new_data_part(outcome.model_dump(exclude_none=True))],
                 name="response",
                 last_chunk=True,
             )

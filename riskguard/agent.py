@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: pass the structured verdict through.
 """RiskGuard ADK Agent."""
 
 import logging
@@ -57,7 +58,7 @@ class RiskGuardAgent(BaseAgent):
                     max_pos_size=validated_input.max_pos_size,
                     max_concentration=validated_input.max_concentration,
                 )
-                result_dict = {"approved": result.approved, "reason": result.reason}
+                result_dict = result.model_dump(exclude_none=True)
 
             except Exception as e:
                 logger.exception(

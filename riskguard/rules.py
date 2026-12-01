@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: name the deciding rule with its limit and actual value.
 """Risk management rules for the RiskGuard agent."""
 
 import logging
@@ -54,6 +55,7 @@ def check_trade_risk_logic(
         return RiskCheckResult(
             approved=False,
             reason="Invalid trade proposal structure or values (missing fields or wrong types).",
+            rule="valid_proposal",
         )
 
     # Ensure quantity and price are positive
@@ -62,6 +64,7 @@ def check_trade_risk_logic(
         return RiskCheckResult(
             approved=False,
             reason="Trade quantity and price must be positive.",
+            rule="positive_quantity_and_price",
         )
 
     # Get portfolio details safely
@@ -73,6 +76,7 @@ def check_trade_risk_logic(
         return RiskCheckResult(
             approved=False,
             reason="Invalid total portfolio value for risk check.",
+            rule="positive_portfolio_value",
         )
 
     proposed_trade_value = quantity * price
@@ -87,7 +91,13 @@ def check_trade_risk_logic(
                 f"exceeds available cash (${cash:,.2f})."
             )
             logger.warning(f"REJECTED - {reason}")
-            return RiskCheckResult(approved=False, reason=reason)
+            return RiskCheckResult(
+                approved=False,
+                reason=reason,
+                rule="sufficient_cash",
+                limit=cash,
+                actual=proposed_trade_value,
+            )
 
         # Rule 2 (BUY): Max Asset Concentration (Post-Trade)
         post_trade_shares = current_shares + quantity
@@ -106,13 +116,25 @@ def check_trade_risk_logic(
         if concentration > max_concentration:  # Use parameter
             reason = f"Exceeds max asset concentration ({concentration * 100:.1f}% > {max_concentration * 100:.1f}%)"
             logger.warning(f"REJECTED - {reason}")
-            return RiskCheckResult(approved=False, reason=reason)
+            return RiskCheckResult(
+                approved=False,
+                reason=reason,
+                rule="max_concentration",
+                limit=max_concentration,
+                actual=concentration,
+            )
 
         # Rule 3 (BUY): Max Position Size per Trade (Check after cash/concentration)
         if proposed_trade_value > max_pos_size:  # Use parameter
             reason = f"Exceeds max position size per trade (${proposed_trade_value:.2f} > ${max_pos_size:.2f})"
             logger.warning(f"REJECTED - {reason}")
-            return RiskCheckResult(approved=False, reason=reason)
+            return RiskCheckResult(
+                approved=False,
+                reason=reason,
+                rule="max_position_size",
+                limit=max_pos_size,
+                actual=proposed_trade_value,
+            )
 
     elif action_upper == "SELL":
         # Rule 1 (SELL): Sufficient Shares to Sell
@@ -121,19 +143,32 @@ def check_trade_risk_logic(
                 f"Insufficient shares to sell ({current_shares} < requested {quantity})"
             )
             logger.warning(f"REJECTED - {reason}")
-            return RiskCheckResult(approved=False, reason=reason)
+            return RiskCheckResult(
+                approved=False,
+                reason=reason,
+                rule="sufficient_shares",
+                limit=current_shares,
+                actual=quantity,
+            )
 
         # Rule 2 (SELL): Max Position Size per Trade (Check after sufficient shares)
         if proposed_trade_value > max_pos_size:  # Use parameter
             reason = f"Exceeds max position size per trade (${proposed_trade_value:.2f} > ${max_pos_size:.2f})"
             logger.warning(f"REJECTED - {reason}")
-            return RiskCheckResult(approved=False, reason=reason)
+            return RiskCheckResult(
+                approved=False,
+                reason=reason,
+                rule="max_position_size",
+                limit=max_pos_size,
+                actual=proposed_trade_value,
+            )
 
     else:
         logger.warning(f"Unknown trade action '{action}'.")
         return RiskCheckResult(
             approved=False,
             reason=f"Unknown trade action '{action}'.",
+            rule="known_action",
         )
 
     # If all checks passed for the given action

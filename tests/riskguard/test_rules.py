@@ -210,3 +210,82 @@ def test_check_trade_risk_logic_scenarios(
 
     assert result.approved == expected_approved
     assert expected_reason in result.reason
+
+
+# Added by Moncef Abad, 2026: structured verdict fields.
+@pytest.mark.parametrize(
+    (
+        "action",
+        "quantity",
+        "price",
+        "cash",
+        "shares",
+        "total",
+        "rule",
+        "limit",
+        "actual",
+    ),
+    [
+        (
+            "BUY",
+            100,
+            104.69,
+            100_000.0,
+            0,
+            100_000.0,
+            "max_position_size",
+            10_000.0,
+            10_469.0,
+        ),
+        ("BUY", 100, 99.0, 5_000.0, 0, 5_000.0, "sufficient_cash", 5_000.0, 9_900.0),
+        (
+            "BUY",
+            60,
+            100.0,
+            20_000.0,
+            100,
+            30_000.0,
+            "max_concentration",
+            0.5,
+            16_000 / 30_000,
+        ),
+        (
+            "SELL",
+            100,
+            107.13,
+            88_778.59,
+            100,
+            99_491.12,
+            "max_position_size",
+            10_000.0,
+            10_713.0,
+        ),
+        ("SELL", 100, 50.0, 1_000.0, 60, 4_000.0, "sufficient_shares", 60.0, 100.0),
+    ],
+)
+def test_rejections_name_rule_limit_and_actual(
+    action, quantity, price, cash, shares, total, rule, limit, actual
+) -> None:
+    """Each rejection names the deciding rule, its limit and the proposal's value."""
+    result = check_trade_risk_logic(
+        TradeProposal(action=action, ticker="TECH", quantity=quantity, price=price),
+        PortfolioState(cash=cash, shares=shares, total_value=total),
+        max_pos_size=10_000.0,
+        max_concentration=0.5,
+    )
+    assert result.approved is False
+    assert result.rule == rule
+    assert result.limit == pytest.approx(limit)
+    assert result.actual == pytest.approx(actual)
+
+
+def test_approval_has_no_rule() -> None:
+    """An approved trade carries no deciding rule."""
+    result = check_trade_risk_logic(
+        TradeProposal(action="BUY", ticker="TECH", quantity=100, price=98.42),
+        PortfolioState(cash=100_000.0, shares=0, total_value=100_000.0),
+    )
+    assert result.approved is True
+    assert result.rule is None
+    assert result.limit is None
+    assert result.actual is None

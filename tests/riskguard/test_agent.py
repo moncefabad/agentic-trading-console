@@ -105,3 +105,29 @@ async def test_riskguard_run_async_impl_unexpected_exception(
         resp = events[0].content.parts[0].function_response.response
         assert resp["approved"] is False
         assert "Internal Error: Unexpected calculation error" in resp["reason"]
+
+
+# Added by Moncef Abad, 2026: the agent passes the structured verdict through.
+@pytest.mark.asyncio
+async def test_riskguard_passes_rule_limit_actual(
+    agent, adk_ctx, riskguard_input_data_factory
+) -> None:
+    """A rejection from RiskGuard includes rule, limit and actual in its response."""
+    input_data = riskguard_input_data_factory(
+        trade_proposal={
+            "action": "BUY",
+            "quantity": 100,
+            "price": 104.69,
+            "ticker": "TECH",
+        },
+        portfolio_state={"cash": 100000.0, "shares": 0, "total_value": 100000.0},
+    )
+    adk_ctx.user_content = genai_types.Content(
+        parts=[genai_types.Part(text=input_data.model_dump_json())]
+    )
+    events = [e async for e in agent._run_async_impl(adk_ctx)]
+    response = events[0].content.parts[0].function_response.response
+    assert response["approved"] is False
+    assert response["rule"] == "max_position_size"
+    assert response["limit"] == 10000.0
+    assert response["actual"] == pytest.approx(10469.0)
