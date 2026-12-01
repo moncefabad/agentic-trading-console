@@ -1,4 +1,5 @@
-# Modified by Moncef Abad, 2026: optional market seed, returned with results.
+# Modified by Moncef Abad, 2026: optional market seed, returned with results;
+# new UI at / with a JSON/SSE API (simulator/api.py); original page kept at /classic.
 """FastAPI application for the Trading Simulator UI.
 
 Provides a web interface to configure and run trading simulations using
@@ -58,6 +59,8 @@ from common.models import (
 )
 from common.utils.indicators import calculate_sma
 
+from .api import DEMO_MODE, ENVIRONMENT, demo_max_days
+from .api import router as api_router
 from .market import MarketDataSimulator
 from .portfolio import PortfolioState, TradeAction
 
@@ -112,6 +115,7 @@ app = FastAPI(lifespan=lifespan)
 templates = Jinja2Templates(directory=str(templates_dir))
 templates.env.filters["format_currency"] = format_currency
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+app.include_router(api_router)
 
 
 def _create_results_figure(
@@ -814,8 +818,42 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
 
 
 @app.get("/", response_class=HTMLResponse)
+async def read_app(request: Request) -> HTMLResponse:
+    """Serve the redesigned UI (decision timeline, trade detail, outage states)."""
+    return templates.TemplateResponse(
+        request=request,
+        name="app.html",
+        context={
+            "environment": ENVIRONMENT,
+            "demo": DEMO_MODE,
+            "max_days": demo_max_days() or 500,
+            "defaults": {
+                "alphabot_short_sma": defaults.DEFAULT_ALPHABOT_SHORT_SMA,
+                "alphabot_long_sma": defaults.DEFAULT_ALPHABOT_LONG_SMA,
+                "alphabot_trade_qty": defaults.DEFAULT_ALPHABOT_TRADE_QTY,
+                "riskguard_max_pos_size": defaults.DEFAULT_RISKGUARD_MAX_POS_SIZE,
+                "riskguard_max_concentration": int(
+                    defaults.DEFAULT_RISKGUARD_MAX_CONCENTRATION * 100
+                ),
+                "sim_days": defaults.DEFAULT_SIM_DAYS,
+                "sim_initial_cash": defaults.DEFAULT_SIM_INITIAL_CASH,
+                "sim_initial_price": defaults.DEFAULT_SIM_INITIAL_PRICE,
+                "sim_volatility": defaults.DEFAULT_SIM_VOLATILITY,
+                "sim_trend": defaults.DEFAULT_SIM_TREND,
+                "alphabot_url": os.environ.get(
+                    "ALPHABOT_SERVICE_URL", defaults.DEFAULT_ALPHABOT_URL
+                ).rstrip("/"),
+                "riskguard_url": os.environ.get(
+                    "RISKGUARD_SERVICE_URL", defaults.DEFAULT_RISKGUARD_URL
+                ).rstrip("/"),
+            },
+        },
+    )
+
+
+@app.get("/classic", response_class=HTMLResponse)
 async def read_root(request: Request) -> HTMLResponse:
-    """Serve the main HTML page, passing simulation status and defaults."""
+    """Serve the original HTML page, passing simulation status and defaults."""
     logger.info("Serving root page.")
     template_context = {
         "request": request,
