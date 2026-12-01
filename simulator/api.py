@@ -47,6 +47,7 @@ FIELD_MESSAGES = {
     "riskguard_max_pos_size": "Max trade size must be $0 or more.",
     "riskguard_max_concentration": "Max concentration must be between 0% and 100%.",
     "sim_seed": "Seed must be a whole number from 0 to 2,147,483,647.",
+    "simulate_riskguard_outage_from_day": "Outage day must be a whole number of 1 or more.",
 }
 
 
@@ -66,6 +67,8 @@ class RunRequest(BaseModel):
         int(defaults.DEFAULT_RISKGUARD_MAX_CONCENTRATION * 100), ge=0, le=100
     )
     sim_seed: int | None = Field(None, ge=0, le=2**31 - 1)
+    # Demo only: RiskGuard stops answering from this day (shows the outage state).
+    simulate_riskguard_outage_from_day: int | None = Field(None, ge=1)
     alphabot_url: str = Field(defaults.DEFAULT_ALPHABOT_URL)
     riskguard_url: str = Field(defaults.DEFAULT_RISKGUARD_URL)
 
@@ -147,6 +150,10 @@ def _engine_kwargs(req: RunRequest) -> tuple[dict[str, Any], dict[str, Any]]:
     )
     params["sim_seed"] = seed
     kwargs: dict[str, Any] = {"seed": seed, "environment": ENVIRONMENT}
+    outage = params.pop("simulate_riskguard_outage_from_day", None)
+    if DEMO_MODE and outage:
+        kwargs["riskguard_outage_from_day"] = outage
+        params["simulated_riskguard_outage_from_day"] = outage
     if DEMO_MODE:
         if _demo_client is None:
             _demo_client = build_client()

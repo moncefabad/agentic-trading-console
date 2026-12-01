@@ -24,6 +24,7 @@ from common.models import PortfolioState as CommonPortfolioState
 from common.utils.indicators import calculate_sma
 
 from . import wording
+from .inprocess import CURRENT_DAY, RISKGUARD_OUTAGE_FROM_DAY
 from .market import MarketDataSimulator
 from .portfolio import PortfolioState, TradeAction
 
@@ -303,6 +304,7 @@ async def run(
     http_client: httpx.AsyncClient | None = None,
     environment: str = "local",
     is_cancelled: Callable[[], Any] | None = None,
+    riskguard_outage_from_day: int | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Yield {'type': 'start'|'day'|'end', ...} events for one simulation run.
 
@@ -320,6 +322,7 @@ async def run(
     http = http_client or httpx.AsyncClient()
     records: list[dict[str, Any]] = []
     cancelled = False
+    RISKGUARD_OUTAGE_FROM_DAY.set(riskguard_outage_from_day)
     try:
         try:
             card = await A2ACardResolver(
@@ -373,6 +376,7 @@ async def run(
                 "portfolio_before": before,
                 "a2a": {"request": payload.model_dump(mode="json")},
             }
+            CURRENT_DAY.set(day)
             try:
                 outcome = await _send(client, payload, session_id)
             except AlphaBotCallError as e:

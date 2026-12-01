@@ -7,6 +7,7 @@ as separate processes; this module is used only when DEMO_MODE=1 and in tests.
 """
 
 import contextlib
+import contextvars
 from collections.abc import Generator
 from typing import Any
 
@@ -14,6 +15,15 @@ import httpx
 
 ALPHABOT_URL = "http://127.0.0.1:8081"
 RISKGUARD_URL = "http://127.0.0.1:8080"
+
+# Demo-only fault injection: from this simulated day on, RiskGuard refuses
+# connections, so the outage state can be shown without stopping a process.
+CURRENT_DAY: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "current_day", default=0
+)
+RISKGUARD_OUTAGE_FROM_DAY: contextvars.ContextVar[int | None] = contextvars.ContextVar(
+    "riskguard_outage_from_day", default=None
+)
 
 
 class RoutingTransport(httpx.AsyncBaseTransport):
@@ -28,6 +38,13 @@ class RoutingTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         """Route by port; an unknown port behaves like a refused connection."""
         transport = self._transports.get(request.url.port or 80)
+        outage = RISKGUARD_OUTAGE_FROM_DAY.get()
+        if (
+            request.url.port == 8080
+            and outage is not None
+            and CURRENT_DAY.get() >= outage
+        ):
+            transport = None
         if transport is None:
             msg = f"All connection attempts failed ({request.url.host}:{request.url.port})"
             raise httpx.ConnectError(msg, request=request)

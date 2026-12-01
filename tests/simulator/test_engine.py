@@ -182,3 +182,38 @@ async def test_zero_trades_explains_the_cap() -> None:
         summary["detail"]
         == "The price stayed above $100.00 the whole run, so every BUY was over the $10,000 cap."
     )
+
+
+@pytest.mark.asyncio
+async def test_simulated_outage_from_day_88_matches_design() -> None:
+    """Demo fault injection: RiskGuard stops answering on day 88 (seed 1234, 500 days)."""
+    client = build_client()
+    records, summary = [], {}
+    with risk_tool_client(client):
+        async for ev in engine.run(
+            params(500),
+            seed=1234,
+            alphabot_url=ALPHABOT_URL,
+            http_client=client,
+            environment="demo",
+            riskguard_outage_from_day=88,
+        ):
+            if ev["type"] == "day":
+                records.append(ev["record"])
+            elif ev["type"] == "end":
+                summary = ev["summary"]
+    assert days_in(records, "riskguard_unavailable") == [
+        97,
+        112,
+        177,
+        234,
+        241,
+        287,
+        311,
+        359,
+        464,
+    ]
+    assert days_in(records, "rejected") == []
+    assert len(days_in(records, "bought") + days_in(records, "sold")) == 5
+    assert summary["title"] == "Completed with errors · 9 days had no risk review"
+    assert summary["detail"].startswith("RiskGuard didn't respond from day 97.")
