@@ -134,6 +134,14 @@ form.addEventListener("submit", (e) => {
 // ---------- status, summary bar, stats ----------
 function setStatus({ state, title, detail, actions = "" }) {
   const el = $("#status");
+  // While streaming, update in place so the Cancel button (and its focus) survive.
+  if (state === "streaming" && el.dataset.state === "streaming" && $("#cancel-btn", el)) {
+    $(".status-title", el).textContent = title;
+    $(".status-detail", el).textContent = detail;
+    const bar = $(".progress", el);
+    if (bar && S.params) { bar.setAttribute("aria-valuemax", String(S.params.sim_days)); bar.setAttribute("aria-valuenow", String(S.records.length)); $("span", bar).style.width = `${(100 * S.records.length) / S.params.sim_days}%`; }
+    return;
+  }
   el.dataset.state = state;
   const icon = state === "completed_with_finding" ? '<svg class="info-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9 V14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="currentColor"/></svg>' : "";
   el.innerHTML = `${icon}<div class="status-text"><p class="status-title">${h(title)}</p>${detail ? `<p class="status-detail">${h(detail)}</p>` : ""}${state === "streaming" ? `<div class="progress" role="progressbar" aria-label="Run progress" aria-valuemin="0" aria-valuemax="${S.params ? S.params.sim_days : 0}" aria-valuenow="${S.records.length}"><span style="width:${S.params ? (100 * S.records.length) / S.params.sim_days : 0}%"></span></div>` : ""}</div>${actions}`;
@@ -233,7 +241,7 @@ async function renderCharts(force = false) {
   const c = counts();
   if (note) note.innerHTML = c.unavailable ? `<div class="note" role="note">${glyph("riskguard_unavailable").replace('class="glyph"', 'class="glyph g-unavailable"')}<p>These markers are not rejections. RiskGuard never saw ${plural(c.unavailable, "trade")}, and the simulator executed nothing for them. Rejected by RiskGuard: ${c.rejected}.</p></div>` : "";
   try {
-    const onPick = (day, isMarker) => { selectDay(day); if (isMarker) openDetail(day); };
+    const onPick = (day) => { const r = S.records.find((x) => x.day === day); if (r && MARKERS[r.state]) openDetail(day); else selectDay(day); };
     await renderPrice(priceEl, { records: S.records, params: S.params, total, selected: S.selected }, onPick);
     const valueEl = $("#value-plot");
     if (valueEl) await renderValue(valueEl, { records: S.records, total, selected: S.selected }, onPick);
@@ -311,6 +319,8 @@ function renderTimeline() {
   const filtered = S.filter !== "all";
   const fLabel = FILTERS.find((x) => x.key === S.filter).label;
   const sub = filtered ? `${filterCount(S.filter)} of ${S.records.length} days · ${fLabel} only` : `${S.running ? `${S.records.length} of ${N}` : S.records.length} days · newest last`;
+  const focused = side.contains(document.activeElement) ? document.activeElement : null;
+  const restore = focused ? (focused.dataset.key ? `[data-key="${focused.dataset.key}"]` : focused.dataset.filter ? `[data-filter="${focused.dataset.filter}"]` : focused.id ? `#${focused.id}` : null) : null;
   const prevList = $("#timeline");
   const scrollTop = prevList ? prevList.scrollTop : 0;
   const atBottom = prevList ? prevList.scrollHeight - prevList.scrollTop - prevList.clientHeight < 40 : true;
@@ -322,6 +332,7 @@ function renderTimeline() {
   </div>`;
   const list = $("#timeline");
   if (S.running && S.follow && atBottom) list.scrollTop = list.scrollHeight; else list.scrollTop = scrollTop;
+  if (restore) { const el = $(restore, side); if (el) el.focus({ preventScroll: true }); }
 }
 function focusItem(key) {
   S.active = key;

@@ -17,6 +17,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "playwright==1.55.0",
   "pytest==9.2.0",
   "pytest-asyncio==1.4.1.post1",
   "pytest-mock==3.17.0",
@@ -28,6 +29,7 @@ dev = [
 ignore = ["BLE001", "N999"]
 
 [tool.pytest.ini_options]
+markers = ["e2e: browser end-to-end tests (Playwright)"]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [

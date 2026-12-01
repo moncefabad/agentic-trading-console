@@ -40,4 +40,13 @@ jobs:
         run: uv run ty check
 
       - name: Test with pytest
-        run: uv run pytest
+        run: uv run pytest -m "not e2e"
+
+      - name: JavaScript unit tests
+        run: node --test tests/js/prerun.test.mjs
+
+      - name: Install Playwright Chromium
+        run: uv run playwright install --with-deps chromium
+
+      - name: End-to-end tests (Playwright)
+        run: uv run pytest -m e2e
