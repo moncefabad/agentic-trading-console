@@ -8,6 +8,8 @@
 
 **Live demo:** https://agentic-trading-console.vercel.app
 
+**Figma prototype:** [view the click-through prototype](https://www.figma.com/proto/AExcXD3CzPAlTsGkbr0CMR/Agentic-Trading-Simulator?page-id=1%3A8&node-id=22-2&starting-point-node-id=22%3A2&scaling=scale-down-width)
+
 Two agents built on Google's [Agent Development Kit (ADK)](https://google.github.io/adk-docs/) talk over the [agent-to-agent (A2A) protocol](https://github.com/google/A2A). A strategy agent (AlphaBot) proposes trades from a moving-average crossover, a risk agent (RiskGuard) approves or blocks them with rule-based checks, and a simulator runs them on a synthetic market with a reproducible seed. The console shows every step of each day: signal → proposal → risk review → execution → portfolio effect.
 
 ![Results: decision timeline beside the price chart, with the run's finding at the top](design/screenshots/build/BuildResultsLight.png)
