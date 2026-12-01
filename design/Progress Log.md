@@ -147,3 +147,10 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Production deploy (approved) from `b204074`: https://agentic-trading-redesign.vercel.app. It replaced the broken first deployment. Previews stay protected. All checks pass (`Audit Evidence/Production Verification.md`).
 - Lighthouse on production (12.8.2, same settings): desktop 100 / 100 / 100, mobile 100 / 100 / 100 (performance / accessibility / best practices). Local was desktop 100 and mobile 95; the difference is compression and caching on Vercel.
 - Repo "About" website field set to the live URL. The repo description still says "Sample application to demonstrate Google ADK and A2A interoperability…"; left unchanged because only the website field was asked for.
+
+## 2026-12-01 — Case study and career assets
+- Case study live at https://moncef.co/work/agentic-trading (portfolio commit `dd9c98f`, pushed with Moncef's "push all"). Third in the work list. 11 images (2880×2160, PascalCase names) and the 70 s recording (1280px, 1.5 MB, with controls and a poster). Credits line as the page footnote. No "redesign"/"fork" wording in the visible text (checked in the browser).
+- Portfolio template change: case-study sections can carry their own media and several link buttons; pages can have a footnote; videos can opt into controls. Typecheck, publish build and the 33 Playwright tests pass; visual snapshots unchanged.
+- The recording was re-made after the copy change so the app header reads "A personal project · Google ADK + A2A" (`Recording/Full Flow Recording.mp4` replaced).
+- Screenshots of the case study: `screenshots/portfolio/` (desktop and mobile, browser light and dark; the portfolio itself has one dark theme).
+- Career assets drafted in `~/career-kit/Agentic Trading Simulator.md` (CV bullet, LinkedIn Projects entry, interview story, verified facts, wording rules) and logged in the proof-projects, LinkedIn, interview and tracker docs.

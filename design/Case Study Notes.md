@@ -116,3 +116,7 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 - **Lighthouse on production, setup page:** desktop 100 / 100 / 100; mobile 100 / 100 / 100. First version (local): desktop 64 / 84 / 96, mobile 56 / 84 / 96. Same tool version and settings.
 - **Positioning for public material:** a personal project, "a trading console where every agent decision explains itself". Don't use "redesign", "fork", "original repo", "improved", "existing UI" or the original author's name in the case study body, CV, LinkedIn or interview story. One credits line, small, at the bottom of the case study and on the demo's About page: "Agents and simulator based on an open-source Google ADK/A2A sample (Apache-2.0). Simulation with synthetic data; not financial advice."
 - **What Moncef did, in his words:** designed and built the console, added the decision data layer, found and fixed the performance bottleneck. The agents' trading logic, the risk rules, the simulator engine and A2A are not his: "the agents run a moving-average strategy and a rule-based risk check".
+
+## 2026-12-01 · Published
+- **Case study:** https://moncef.co/work/agentic-trading. Usability section is a marked placeholder until Moncef sends his 3 session notes; use only what's in them.
+- **Figma prototype:** not linked; needs Moncef's OK to make it public.
