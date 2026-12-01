@@ -25,7 +25,7 @@ Independent redesign of an open-source ADK/A2A sample. Simulation only, with syn
 | J5 | tuning a risk limit | rerun the same market with one setting changed | see the effect of that one change | trader |
 | J6 | debugging the agents | open the exact A2A request and response for any step | check the contract without reading logs | developer |
 
-J5 depends on the seed, which is done (commit `8c59631`). A side-by-side comparison view stays a stretch goal; rerunning with the same seed is in scope.
+J5 depends on the seed, which is done (commit `7f2ea8d`). A side-by-side comparison view stays a stretch goal; rerunning with the same seed is in scope.
 
 ## Principles
 
@@ -53,7 +53,7 @@ J5 depends on the seed, which is done (commit `8c59631`). A side-by-side compari
 - layout down to 390px;
 - accessibility fixes;
 - loading Plotly only when needed;
-- the AlphaBot session-window performance fix (done, `30afa18`).
+- the AlphaBot session-window performance fix (done, `513e417`).
 
 **Additive data:**
 - optional `rule`, `limit` and `actual` on RiskGuard results;

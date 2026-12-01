@@ -44,4 +44,4 @@ Method:
 - 3 samples per length; medians reported. Raw samples are in `Benchmark Before.json` and `Benchmark After.json`.
 - All three services local on an Apple M4 Pro, macOS 26.6, Python 3.12, uvicorn single worker.
 - Services were started fresh before each set; samples ran back to back.
-- "Before" is commit `8c59631`; "after" adds only the session-window change.
+- "Before" is commit `7f2ea8d`; "after" adds only the session-window change.

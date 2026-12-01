@@ -26,14 +26,14 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 - **Chose (B):** explicit, tested, backward-compatible, with strategy and risk logic unchanged.
 
 ## 2026-12-01 · Seed for reproducibility
-- **Decision:** optional seed, price generator only, shown on every result. Unseeded behaviour is unchanged for existing tests. Commit `8c59631`.
+- **Decision:** optional seed, price generator only, shown on every result. Unseeded behaviour is unchanged for existing tests. Commit `7f2ea8d`.
 - **Why:** J5 ("tune one rule, see its effect") is impossible without replaying the same market.
 - **Side effect worth telling:** seed 1234 over 1,000 days reproduces the blocked-SELL bug in the full app (day 177).
 
 ## 2026-12-01 · Performance: root cause, not a spinner
 - **Hypothesis tested and rejected:** "the full price history is re-sent each step". The history is a fixed window of `long_sma + 20`.
 - **Actual cause:** ADK's `InMemorySessionService.get_session` deep-copies the whole session twice a day, and the session grows every day. That accounted for 12.75 s of AlphaBot's 14.2 s in a 400-day profile.
-- **Fix:** load at most 20 recent session events, since AlphaBot reads only session state. Commit `30afa18`.
+- **Fix:** load at most 20 recent session events, since AlphaBot reads only session state. Commit `513e417`.
 - **Proof:**
   - an equivalence test: full history vs window, 300 seeded days, identical outcomes and trades;
   - byte-identical decision logs end to end at 100, 500 and 1,000 days.
@@ -63,3 +63,10 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 - **Shared in both:** setup with the pre-run check above Run; the trade detail panel (Signal → Proposal → Risk review with rule rows → Execution → Current / Change / Post-trade).
 - **Evidence:** Figma file "Agentic Trading Redesign", page "Wireframes (low-fi)". Exports in `screenshots/wireframes/`.
 - **Pending:** Moncef's pick.
+
+## 2026-12-01 · Decisions locked after the wireframes
+- **Layout A:** the timeline sits beside the chart, synced both ways. B's table and CSV export live inside A.
+- **Outages:** an explicit `review: "unavailable"` field, never error-text matching (brittle if upstream wording changes).
+- **Demo:** one function, copy agreed: "The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced." Hobby plan only.
+- **Keep for the story:** my first performance hypothesis (re-sent price history) was wrong. Profiling showed the ADK session deep-copy. Show the wrong guess, then the evidence.
+- **Repo:** moved to github.com/moncefabad/agentic-trading-redesign so it's credited to Moncef Abad.

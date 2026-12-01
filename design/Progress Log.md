@@ -53,9 +53,9 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Waiting on the Phase 1 checkpoint.
 
 ## 2026-12-01 — Phase 1 decisions, fork, performance, Phase 2
-- Fork created (approved): github.com/mahmouddakhisi/agentic-trading-redesign (public). Remotes: `origin` = fork, `upstream` = original with pushes disabled. README attribution note, CHANGES.md, and a redesign CI workflow (standard runners). CI passed on `b0c5708`.
-- Seed (`8c59631`): optional, price generator only, shown with results. 7 new tests.
-- Performance (`30afa18`): the root cause is ADK session deep-copy (not price history). Bounded the session event window to 20. 1,000 days: 55.67 s → 4.62 s. Equivalence test plus byte-identical logs. Evidence in `Audit Evidence/Performance Benchmark.md`.
+- Fork created (approved): github.com/mahmouddakhisi/agentic-trading-redesign (public). Remotes: `origin` = fork, `upstream` = original with pushes disabled. README attribution note, CHANGES.md, and a redesign CI workflow (standard runners). CI passed on `ef87569`.
+- Seed (`7f2ea8d`): optional, price generator only, shown with results. 7 new tests.
+- Performance (`513e417`): the root cause is ADK session deep-copy (not price history). Bounded the session event window to 20. 1,000 days: 55.67 s → 4.62 s. Equivalence test plus byte-identical logs. Evidence in `Audit Evidence/Performance Benchmark.md`.
 - Phase 2 docs: `Define.md`, `Decision State Model.md`, `Microcopy.md`, `Vercel Demo Plan.md`, `Case Study Notes.md`.
 - Vercel: the CLI reports the team on **Hobby**, not paid; flagged for Moncef. Recommending the single-function demo (AlphaBot state is in memory across requests).
 - Open decision D1: explicit `review: "unavailable"` field (recommended) vs reason-prefix matching.
@@ -73,3 +73,12 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
   - a recommendation card (A).
 - Exports: `design/screenshots/wireframes/`.
 - Waiting on the wireframe checkpoint.
+
+## 2026-12-01 — Decisions after the wireframe checkpoint; GitHub move
+- Layout A approved (timeline beside the chart, synced both ways; table view and CSV export inside A; tabs at 390px).
+- Outage signal approved: optional `review: "unavailable"` set where AlphaBot's call to RiskGuard fails; no error-text matching. Tests for RiskGuard down and AlphaBot down are queued for Phase 4.
+- Vercel: MandM on Hobby is correct; stay within Hobby, never upgrade. One-function demo approved; preview deploys OK with default protection; production needs approval.
+- State model and copy tweaks approved (warming-up duration, "Signal, already holding", per-reason "not executed", accessible names for glyphs, later-cap warning, visible fix maths).
+- Authorship: repo-local git identity set to Moncef Abad with the moncefabad GitHub no-reply address. Redesign commits rewritten (author and committer); upstream commits untouched. Force-pushed `redesign` only. Commit hashes in these docs updated to the rewritten ones.
+- README and CHANGES now name Moncef Abad; every "Modified/Added by" header says Moncef Abad.
+- Transfer of the fork to moncefabad: requested (see below).
