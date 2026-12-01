@@ -299,7 +299,7 @@ function timelineItems() {
   return out;
 }
 function rowHtml(r) {
-  const meta = r.state === "bought" || r.state === "sold" ? `cash ${signedMoney(r.cash_flow)}` : r.proposal && (r.state === "rejected" || r.state === "riskguard_unavailable") ? `value ${money(r.proposal.value)}` : "";
+  const meta = r.state === "bought" || r.state === "sold" ? `cash ${signedMoney(r.cash_flow)}` : r.proposal && r.state === "rejected" ? `value ${money(r.proposal.value)}` : "";
   const sel = S.selected === r.day;
   return `<li role="option" class="row" id="row-d${r.day}" data-key="d${r.day}" data-day="${r.day}" data-state="${r.state}" aria-selected="${sel}" tabindex="${S.active === `d${r.day}` ? 0 : -1}">
     <span class="day">Day ${r.day}</span>${glyph(r.state)}<span><span class="sr-only">${h(labelFor(r))}. </span><span class="row-title">${h(r.title)}</span><br><span class="row-reason">${h(r.reason)}</span></span><span class="meta">${h(meta)}</span></li>`;
