@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: results now carry review status; new review tests.
 """Tests for the A2A Risk Check Tool."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -89,7 +90,11 @@ async def test_run_async_approved(
         "portfolio_state": {"cash": 10000.0, "shares": 50, "total_value": 15000.0},
         "risk_params": {"risk_guard_url": "http://mock-riskguard.com"},
     }
-    expected_result = {"approved": True, "reason": "Within limits"}
+    expected_result = {
+        "approved": True,
+        "reason": "Within limits",
+        "review": "completed",
+    }
 
     # Use the mocked client from the global fixture
     mock_a2a_client = mock_alphabot_a2a["mock_a2a_client"]
@@ -140,7 +145,11 @@ async def test_run_async_rejected(
         "portfolio_state": {"cash": 10000.0, "shares": 10, "total_value": 11000.0},
         "risk_params": {"risk_guard_url": "http://mock-riskguard.com"},
     }
-    expected_result = {"approved": False, "reason": "Exceeds max position size"}
+    expected_result = {
+        "approved": False,
+        "reason": "Exceeds max position size",
+        "review": "completed",
+    }
     mock_a2a_client = mock_alphabot_a2a["mock_a2a_client"]
     mock_resolver_instance = mock_alphabot_a2a["mock_resolver_instance"]
     mock_resolver_instance.get_agent_card.return_value = test_agent_card
@@ -447,3 +456,61 @@ async def test_risk_tool_close_client_default() -> None:
         assert tool.httpx_client is not None
         await tool.close()
         mock_aclose.assert_called_once()
+
+
+# Added by Moncef Abad, 2026: review status on failure paths.
+def _response(event) -> dict:
+    assert event.content is not None
+    assert event.content.parts
+    part = event.content.parts[0]
+    assert part.function_response is not None
+    assert part.function_response.response is not None
+    return dict(part.function_response.response)
+
+
+_ARGS = {
+    "trade_proposal": {
+        "action": "SELL",
+        "quantity": 100,
+        "price": 107.13,
+        "ticker": "TECH",
+    },
+    "portfolio_state": {"cash": 88778.59, "shares": 100, "total_value": 99491.12},
+    "risk_params": {"riskguard_url": "http://mock-riskguard.com"},
+}
+
+
+@pytest.mark.asyncio
+async def test_run_async_connection_error_marks_review_unavailable(
+    risk_check_tool: A2ARiskCheckTool,
+    tool_context: ToolContext,
+    mock_alphabot_a2a,
+    test_agent_card: AgentCard,
+) -> None:
+    """When RiskGuard can't be reached, the result says no risk review happened."""
+    mock_alphabot_a2a[
+        "mock_resolver_instance"
+    ].get_agent_card.return_value = test_agent_card
+    mock_alphabot_a2a["mock_a2a_client"].send_message = lambda *args, **kwargs: (
+        create_async_error_iterator(
+            A2AClientError,
+            message="Network communication error: All connection attempts failed",
+        )
+    )
+    event = await risk_check_tool.run_async(args=_ARGS, tool_context=tool_context)
+    result = _response(event)
+    assert result["approved"] is False
+    assert result["review"] == "unavailable"
+    assert "Is RiskGuard running?" in result["reason"]
+
+
+@pytest.mark.asyncio
+async def test_run_async_missing_arguments_marks_review_error(
+    risk_check_tool: A2ARiskCheckTool,
+    tool_context: ToolContext,
+) -> None:
+    """A tool misuse is an error, not an outage."""
+    event = await risk_check_tool.run_async(args={}, tool_context=tool_context)
+    result = _response(event)
+    assert result["approved"] is False
+    assert result["review"] == "error"

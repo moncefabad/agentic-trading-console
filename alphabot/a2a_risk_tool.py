@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: mark results with no RiskGuard verdict as review unavailable/error.
 """A2A Risk Check Tool for AlphaBot."""
 
 import logging
@@ -198,9 +199,11 @@ class A2ARiskCheckTool(BaseTool):
             f"max_pos_size={max_pos_size}, max_concentration={max_concentration}",
         )
 
-        final_result_dict = {
+        # Until RiskGuard returns a valid verdict, no risk review has happened.
+        final_result_dict: dict[str, Any] = {
             "approved": False,
             "reason": "A2A call failed or result not found.",
+            "review": "unavailable",
         }
 
         if not trade_proposal or not portfolio_state:
@@ -208,6 +211,7 @@ class A2ARiskCheckTool(BaseTool):
                 f"[{self.name} Tool ({invocation_id_short})] Error - Missing trade_proposal or portfolio_state in args.",
             )
             final_result_dict["reason"] = "Tool Error: Missing input arguments."
+            final_result_dict["review"] = "error"
             return Event(
                 author=self.name,
                 content=genai_types.Content(
@@ -269,8 +273,10 @@ class A2ARiskCheckTool(BaseTool):
                 try:
                     risk_result_model = RiskCheckResult.model_validate(part_data)
                     final_result_dict = risk_result_model.model_dump(exclude_none=True)
+                    final_result_dict["review"] = "completed"
                 except ValidationError:
                     final_result_dict["reason"] = "Malformed response from RiskGuard"
+                    final_result_dict["review"] = "error"
 
             async for event in stream:
                 if event.HasField("message"):
@@ -281,6 +287,7 @@ class A2ARiskCheckTool(BaseTool):
                         final_result_dict["reason"] = (
                             "Malformed response from RiskGuard"
                         )
+                        final_result_dict["review"] = "error"
                     break
                 if event.HasField("artifact_update"):
                     if event.artifact_update.artifact.name == "response":
@@ -293,6 +300,7 @@ class A2ARiskCheckTool(BaseTool):
                             final_result_dict["reason"] = (
                                 "Malformed response from RiskGuard"
                             )
+                            final_result_dict["review"] = "error"
                         break
                     logger.debug(
                         f"Received unexpected artifact update '{event.artifact_update.artifact.name}' from RiskGuard, ignoring.",
@@ -301,6 +309,7 @@ class A2ARiskCheckTool(BaseTool):
                     state = event.status_update.status.state
                     if state == TaskState.TASK_STATE_FAILED:
                         final_result_dict["reason"] = "RiskGuard execution failed."
+                        final_result_dict["review"] = "error"
                         break
                 elif event.HasField("task"):
                     logger.debug(
@@ -319,6 +328,7 @@ class A2ARiskCheckTool(BaseTool):
                             final_result_dict["reason"] = (
                                 "Malformed response from RiskGuard"
                             )
+                            final_result_dict["review"] = "error"
                         break
                     if event.task.status.state == TaskState.TASK_STATE_FAILED:
                         error_msg = (
@@ -330,6 +340,7 @@ class A2ARiskCheckTool(BaseTool):
                         final_result_dict["reason"] = (
                             f"RiskGuard execution failed: {error_msg}"
                         )
+                        final_result_dict["review"] = "error"
                         break
 
         except A2AClientTimeoutError as e:
@@ -337,11 +348,13 @@ class A2ARiskCheckTool(BaseTool):
                 f"[{self.name} Tool ({invocation_id_short})] A2A SDK Timeout error connecting to/from RiskGuard ({risk_guard_target_url})"
             )
             final_result_dict["reason"] = f"Timeout Error: {e}"
+            final_result_dict["review"] = "unavailable"
         except A2AClientError as e:
             logger.exception(
                 f"[{self.name} Tool ({invocation_id_short})] A2A SDK error connecting to/from RiskGuard ({risk_guard_target_url})"
             )
             final_result_dict["reason"] = f"A2A SDK Error: {e}. Is RiskGuard running?"
+            final_result_dict["review"] = "unavailable"
         except ValidationError:
             logger.exception(
                 f"[{self.name} Tool ({invocation_id_short})] A2A Response Validation Error"
@@ -349,11 +362,13 @@ class A2ARiskCheckTool(BaseTool):
             final_result_dict["reason"] = (
                 "A2A protocol error: Invalid response structure."
             )
+            final_result_dict["review"] = "error"
         except Exception as e:
             logger.exception(
                 f"[{self.name} Tool ({invocation_id_short})] Unexpected Error during A2A call",
             )
             final_result_dict["reason"] = f"A2A Client Error: {e!s}"
+            final_result_dict["review"] = "unavailable"
 
         logger.info(
             f"[{self.name} Tool ({invocation_id_short})] Yielding final result: {final_result_dict}",
