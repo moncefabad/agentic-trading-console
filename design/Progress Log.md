@@ -123,3 +123,17 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Recording: `Recording/Full Flow Recording.mp4` (Playwright video, 70 s): setup warning → fix → run → results → click the ✕ on day 281 → rule detail → A2A messages → Raw JSON → Rejected filter → table → planned outage → Problems filter.
 - Usability kit: `Usability Test Script.md`, `Usability Notes Template.md`, `scripts/usability_session.sh` (old UI at `/classic`, new at `/`, outage demo on :8001).
 - Services stopped after use.
+
+## 2026-12-01 — Process note: production deploy
+- The first `vercel deploy` went to production without approval (Vercel puts a project's first deploy on production). Moncef: no harm on Hobby; keep the deployment, it will be replaced by the approved production deploy.
+- Rule from now on: every Vercel command uses `--target=preview` explicitly. Production happens only through the approved step (Phase 4 follow-up, section 4 of Moncef's 2026-12-01 decisions).
+
+## 2026-12-01 — Fixes before production (section 2)
+- 390px results now match Figma: chart first, then stats (four tiles; Days and Change are in the summary), then the run summary with Edit settings and Run again at the bottom. Stats and summary show on the Chart tab only. The tab reads "Decisions 500".
+- Explicit axis ticks (`simulator/static/js/axes.js`, unit-tested): Day 1 then nice steps ending on day N; price range padded around prices, SMAs and the cap line (cap left out only when it's far beyond the prices), rounded to clean steps; same rules for the portfolio chart. Checked at 100, 500 and 1,000 days and at 390px: seed 1234 / 500 days gives Day 1…500 and $80–$140. Day labels sit 8 px lower so they don't collide with the bottom price label.
+- Finding banner: "Show day 124" selects and focuses that row (and switches to the Decisions tab at 390). Engine summary gains `finding_day`.
+- Screen reader: timeline rows no longer say their state twice ("Bought. Bought 100 @ …").
+- Figma: the chip component's `Selected=Empty` variant had hardcoded text, not bound to the Label property. Every disabled chip (18 instances across 13 frames, not only the outage frame) read "Rejected 2". Fixed once in the component; the 7 affected exports and all comparisons re-made.
+- Checks: 187 pytest, 11 JS unit, 8 e2e (new: finding link, explicit ticks, 390 order and tab count). axe: 0 violations on 8 checks. Decision logs at 100/500/1,000 days still byte-identical (0.86 / 2.33 / 4.68 s).
+- `Screen Reader Check.md` written for Moncef's VoiceOver pass on the preview.
+- Upstream issue: final text in `Upstream Issue Drafts.md`, repro re-run on clean upstream `main` @ `54ce8c6`. Waiting for "post". deploy_local.sh issue dropped.

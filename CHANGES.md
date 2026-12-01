@@ -40,13 +40,13 @@ The agents' trading decisions are unchanged: seed 1234 at 100, 500 and 1,000 day
 | `simulator/inprocess.py` | Hosts AlphaBot and RiskGuard in one process for the online demo. A2A messages are unchanged; only the network hop is replaced |
 | `simulator/templates/app.html` | The redesigned page |
 | `simulator/static/css/tokens.css`, `fonts.css`, `app.css` | Design tokens (light and dark), font faces, layout and components |
-| `simulator/static/js/app.js`, `charts.js`, `states.js`, `prerun.js`, `format.js` | Front end (plain ES modules, no build step). Plotly loads only when results render |
+| `simulator/static/js/app.js`, `charts.js`, `axes.js`, `states.js`, `prerun.js`, `format.js` | Front end (plain ES modules, no build step). Plotly loads only when results render |
 | `simulator/static/fonts/inter/`, `simulator/static/fonts/ibm-plex-mono/` | Inter and IBM Plex Mono, WOFF2, only the weights used. SIL Open Font License 1.1, see the `OFL.txt` in each folder |
 | `index.py`, `vercel.json`, `.vercelignore` | One-function Vercel demo (`DEMO_MODE=1`, 500-day cap, per-IP rate limit) |
 | `scripts/usability_session.sh` | Starts old and new UIs plus the outage demo for a usability session |
 | `.github/workflows/redesign-tests.yml` | ruff, ty, pytest, JS unit tests and Playwright e2e on `redesign` and `design/**` |
 | `tests/alphabot/test_session_window_equivalence.py` | Proves the session window doesn't change decisions |
 | `tests/simulator/test_engine.py`, `test_api.py` | Engine states, reproducibility, outages, API and rate limit |
-| `tests/js/prerun.test.mjs` | Validation and pre-run maths (`node --test`) |
+| `tests/js/prerun.test.mjs`, `tests/js/axes.test.mjs` | Validation, pre-run maths and axis ticks (`node --test`) |
 | `tests/e2e/` | Browser tests: prototype flow, keyboard, outage, cancel, validation, narrow layout and theme |
-| `design/` | Audit, design notes, screenshots, recording and evidence |
+| `design/` | Audit, design notes, screenshots, recording, evidence and the screen reader checklist |

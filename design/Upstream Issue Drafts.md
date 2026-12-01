@@ -4,8 +4,8 @@ Drafts for kweinmeister/agentic-trading. **Nothing here has been posted.** Each 
 
 | Draft | Status |
 |---|---|
-| 1. Max position size rule rejects SELLs that close a position | Drafted, not posted |
-| 2. deploy_local.sh: Ctrl+C doesn't stop services (relates to #1) | Drafted, not posted. Optional; the maintainer closed #1 with a manual `kill` workaround. |
+| 1. Max position size rule rejects SELLs that close a position | Final text below, waiting for Moncef's "post" (2026-12-01) |
+| 2. deploy_local.sh: Ctrl+C doesn't stop services (relates to #1) | Not posting (Moncef, 2026-12-01). |
 
 ---
 
@@ -77,3 +77,44 @@ The script stays in the foreground, and Ctrl+C stops all three services.
 **Suggestion**
 
 Use `uv run python -m …`, add `trap 'kill $RISKGUARD_PID $ALPHABOT_PID $SIMULATOR_PID' INT TERM EXIT`, and end with `wait`. About 5 lines; no behaviour change otherwise.
+
+---
+
+## Draft 1: final text (2026-12-01)
+
+Re-checked on upstream `main` @ `54ce8c6` (2026-11-25): the snippet prints the output below. Only open/closed issue upstream is #1, so no duplicate.
+
+**Title:** Max position size rule rejects SELLs that close an existing position
+
+**Body:**
+
+> RiskGuard applies the per-trade max position size to SELL orders as well as BUYs (`riskguard/rules.py`, "Rule 2 (SELL)", line 126). A SELL that only closes a position the strategy already holds is rejected whenever quantity × price is above `max_pos_size`. With the default settings (100 shares, $10,000 cap), any exit above $100 is blocked, so the strategy can't leave a position it bought below $100.
+>
+> **Minimal reproduction** (upstream `main` @ `54ce8c6`, Python 3.12):
+>
+> ```bash
+> uv run python -c "
+> from riskguard.rules import check_trade_risk_logic as check
+> from common.models import TradeProposal, PortfolioState
+> print(check(
+>     TradeProposal(action='SELL', ticker='TECH', quantity=100, price=101.0),
+>     PortfolioState(cash=90100, shares=100, total_value=100200),
+> ))"
+> ```
+>
+> Output: `approved=False reason='Exceeds max position size per trade ($10100.00 > $10000.00)'`
+>
+> **In a full run** (default settings, 500 days; seed 1234 in a fork that adds an optional market seed): AlphaBot buys 100 at $95.46 on day 124. On day 177 its SELL signal (100 @ $107.13 = $10,712.53) is rejected with the same reason, and so are the 6 SELL signals after it. The position stays open for the rest of the run.
+>
+> **Expected:** a SELL of shares already held reduces exposure, so it isn't blocked by a size limit meant to cap new risk.
+>
+> **Actual:** the exit is rejected and the position stays open.
+>
+> **Possible fixes**, if either fits the intent of the sample:
+>
+> - Skip the max position size check for SELLs with `quantity <= current shares`, keeping the sufficient-shares check.
+> - Or keep the current behaviour but make it explicit with an option such as `apply_size_limit_to_exits` (default off), with a test for each case.
+>
+> A test in `tests/riskguard/test_rules.py` for "SELL that closes a position above the cap" would cover either.
+>
+> Found while redesigning the UI in my fork: https://github.com/moncefabad/agentic-trading-redesign
