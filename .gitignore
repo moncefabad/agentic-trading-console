@@ -176,3 +176,6 @@ cython_debug/
 # VS Code
 .vscode/
 .vercel
+
+# Redesign evidence (Moncef Abad, 2026)
+!design/screenshots/build/
