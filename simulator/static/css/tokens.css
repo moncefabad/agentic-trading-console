@@ -1,0 +1,101 @@
+/* Design tokens generated from the Figma variables (collection "Color", modes Light/Dark).
+   Added by Moncef Abad, 2026. Contrast for every pair is checked in design/Tokens And Contrast.md. */
+:root {
+  --bg-canvas: #F3F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F3F5;
+  --bg-plot: #F6F7F9;
+  --bg-selected: #E7EEF9;
+  --border-default: #DDE1E6;
+  --border-strong: #78818D;
+  --text-primary: #14181F;
+  --text-secondary: #525B68;
+  --text-disabled: #8A929E;
+  --text-inverse: #FFFFFF;
+  --action-primary: #14181F;
+  --focus-ring: #1F5FBF;
+  --state-executed: #1F5FBF;
+  --state-rejected: #B54708;
+  --state-unavailable: #5B6472;
+  --state-error: #B4235A;
+  --state-signal: #3D6B73;
+  --state-executed-bg: #EAF1FC;
+  --state-rejected-bg: #FDF1E7;
+  --state-unavailable-bg: #EFF1F4;
+  --state-error-bg: #FBEBF1;
+  --state-signal-bg: #E9F2F3;
+  --chart-price: #14181F;
+  --chart-sma-short: #6D45C7;
+  --chart-sma-long: #7A6400;
+  --chart-grid: #E3E7EC;
+  --chart-limit: #B54708;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-pill: 999px;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-figures: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg-canvas: #090B0F;
+  --bg-surface: #0E1116;
+  --bg-subtle: #161B22;
+  --bg-plot: #151A21;
+  --bg-selected: #1A2638;
+  --border-default: #262D37;
+  --border-strong: #6A7482;
+  --text-primary: #E6EAF0;
+  --text-secondary: #A3ADBA;
+  --text-disabled: #6B7480;
+  --text-inverse: #0E1116;
+  --action-primary: #E6EAF0;
+  --focus-ring: #6FA8FF;
+  --state-executed: #6FA8FF;
+  --state-rejected: #F59E5B;
+  --state-unavailable: #9AA4B2;
+  --state-error: #F27AA6;
+  --state-signal: #86B7BF;
+  --state-executed-bg: #13213A;
+  --state-rejected-bg: #2C1B0E;
+  --state-unavailable-bg: #1C2129;
+  --state-error-bg: #2C1420;
+  --state-signal-bg: #13252A;
+  --chart-price: #E6EAF0;
+  --chart-sma-short: #B39DF2;
+  --chart-sma-long: #D9C066;
+  --chart-grid: #232A33;
+  --chart-limit: #F59E5B;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-canvas: #090B0F;
+    --bg-surface: #0E1116;
+    --bg-subtle: #161B22;
+    --bg-plot: #151A21;
+    --bg-selected: #1A2638;
+    --border-default: #262D37;
+    --border-strong: #6A7482;
+    --text-primary: #E6EAF0;
+    --text-secondary: #A3ADBA;
+    --text-disabled: #6B7480;
+    --text-inverse: #0E1116;
+    --action-primary: #E6EAF0;
+    --focus-ring: #6FA8FF;
+    --state-executed: #6FA8FF;
+    --state-rejected: #F59E5B;
+    --state-unavailable: #9AA4B2;
+    --state-error: #F27AA6;
+    --state-signal: #86B7BF;
+    --state-executed-bg: #13213A;
+    --state-rejected-bg: #2C1B0E;
+    --state-unavailable-bg: #1C2129;
+    --state-error-bg: #2C1420;
+    --state-signal-bg: #13252A;
+    --chart-price: #E6EAF0;
+    --chart-sma-short: #B39DF2;
+    --chart-sma-long: #D9C066;
+    --chart-grid: #232A33;
+    --chart-limit: #F59E5B;
+    color-scheme: dark;
+  }
+}
