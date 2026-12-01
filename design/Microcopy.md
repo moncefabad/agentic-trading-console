@@ -147,3 +147,21 @@ Header: **Rejected by RiskGuard · {Rule name}**
 ## Disclaimer (footer and case study)
 
 "Independent redesign of an open-source ADK/A2A sample. Simulation with synthetic data; not financial advice."
+
+## Revision after hi-fi review (2026-12-01)
+
+These rules override anything above that conflicts.
+
+- **Glyphs are reserved for day states.** ▲ ▼ ✕ ○ ◇ ! appear only as day-state markers, badges and rows. Stat tiles use the sign alone: "−$1,183", never "−$1,183 ▼". The finding banner uses an info icon (i in a circle), which isn't a state glyph.
+- **Amounts on timeline rows are labelled.** Cash flow: "cash +$8,949" / "cash −$9,546". Trade value on rejections: "value $10,713". Muted text.
+- **Rule counts use one pattern.** "RiskGuard approved: 3 of 3 rules passed." (BUY) / "2 of 2 rules passed." (SELL). Rule names appear in the trade detail.
+- **The headline finding** sits in the run status with an info treatment: "Finding: from day 124 the position stayed open. All 7 SELL signals were over the $10,000 cap."
+- **Size cap** lives in the chart legend as "--- Size cap at $100.00", not on the plot.
+- **The selected day** is highlighted on both charts: a ring on the marker plus a label ("Day 177 · Rejected", "Day 177 · $99,491").
+- **The signal line labels every number.** "Day 176: SMA 5 108.14 ≥ SMA 30 107.67 → Day 177: SMA 5 107.65 < SMA 30 107.75 (crossed below)".
+- **Rules in their own words.** Enough shares: "needs 100 shares · holds 100 · Passed". Enough cash: "needs $9,842 · has $100,000 · Passed · $90,158 to spare". Limit rules keep "limit · actual".
+- **Portfolio table for a rejected trade:** Current | Change | *If executed (didn't happen)*. The third column is muted and italic. There is no footnote.
+- **Synthetic ticker:** the trade-detail header says "TECH (synthetic)" once.
+- **Zero-count filters** stay visible but disabled ("Problems 0").
+- **Environment-aware infrastructure copy.** Locally, name the URL and the command ("Check RiskGuard at http://127.0.0.1:8080 (uv run python -m riskguard)"). In the online demo, never show internal addresses: "RiskGuard didn't respond from day 88. 9 proposals were never reviewed, so nothing was executed for them. Run again with the same seed." Failed to start (demo): "The demo agents didn't respond. Try again in a moment."
+- **390px:** a Menu button opens About the demo, GitHub, and Theme (System / Light / Dark, remembered on this device).
