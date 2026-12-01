@@ -34,7 +34,7 @@ Drafts for kweinmeister/agentic-trading. **Nothing here has been posted.** Each 
 
 3. Output: `approved=False reason='Exceeds max position size per trade ($10100.00 > $10000.00)'`
 
-The same happens in the full simulator. With default settings and a fixed market seed it reproduces on day 177: run 500 days with seed 1234 (this fork adds an optional seed; upstream can reproduce with the snippet above). AlphaBot buys 100 at $95.46 on day 124. On day 177 its SELL signal (100 @ $107.13 = $10,712.53) is rejected: "Exceeds max position size per trade ($10712.53 > $10000.00)". All 7 later SELL signals in that run are rejected the same way, so the position is never closed.
+The same happens in the full simulator. With default settings and a fixed market seed it reproduces on day 177: run 500 days with seed 1234 (this fork adds an optional seed; upstream can reproduce with the snippet above). AlphaBot buys 100 at $95.46 on day 124. On day 177 its SELL signal (100 @ $107.13 = $10,712.53) is rejected: "Exceeds max position size per trade ($10712.53 > $10000.00)". The 6 SELL signals after it are rejected the same way (7 in total), so the position is never closed.
 
 More generally, with default settings (100 shares, $10,000 max position size): If AlphaBot buys below $100 and the SELL crossover happens above $100, the exit is rejected. AlphaBot then stays long until the next crossover, because a SELL signal only fires on the crossover day.
 
