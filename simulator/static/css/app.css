@@ -254,6 +254,7 @@ dialog p { margin-bottom: var(--space-3); }
   .narrow-tabs { display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
   .narrow-tabs [role="tab"] { flex: 1; border: 0; background: var(--bg-surface); padding: var(--space-2); font-size: 12px; font-weight: 500; cursor: pointer; }
   .narrow-tabs [role="tab"][aria-selected="true"] { background: var(--action-primary); color: var(--text-inverse); }
+  .tab-count { font-family: var(--font-figures); font-weight: 400; margin-left: 4px; }
   .layout[data-view="run"] .side { position: static; max-height: none; margin-top: var(--space-3); }
   .layout[data-view="run"][data-tab="chart"] .side,
   .layout[data-view="run"][data-tab="decisions"] .chart-area,
@@ -270,5 +271,17 @@ dialog p { margin-bottom: var(--space-3); }
   #view-chart, #view-table, #view-range { display: none; }
   .narrow-only { display: inline-flex !important; }
   .status { flex-wrap: wrap; }
+  /* 390 results, as in Figma: chart first, then stats, then the run summary with its actions. */
+  .layout[data-view="run"] .status { order: 1; }
+  .layout[data-view="run"] .narrow-tabs { order: 2; }
+  .layout[data-view="run"] .chart-area { order: 3; display: flex; flex-direction: column; gap: var(--space-3); }
+  .layout[data-view="run"] .chart-area[hidden] { display: none; }
+  .layout[data-view="run"] .chart-area .view-switch { order: 2; }
+  .layout[data-view="run"] .stats { order: 4; }
+  .layout[data-view="run"] .summary-bar { order: 5; }
+  .layout[data-view="run"]:not([data-tab="chart"]) .stats,
+  .layout[data-view="run"]:not([data-tab="chart"]) .summary-bar { display: none; }
+  .stats .stat[data-key="days"], .stats .stat[data-key="change"] { display: none; }
+  .summary-bar .btn { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

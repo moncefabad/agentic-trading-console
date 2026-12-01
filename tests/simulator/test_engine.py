@@ -78,6 +78,7 @@ async def test_engine_matches_legacy_decisions_seed_1234() -> None:
     assert d177["signal"] == "SELL"
     assert summary["state"] == "completed_with_finding"
     assert "from day 124 the position stayed open" in summary["finding"]
+    assert summary["finding_day"] == 124
 
 
 @pytest.mark.asyncio

@@ -169,6 +169,7 @@ function renderStatus() {
   let actions = "";
   if (s.state === "completed_no_trades" && s.rejected) actions = '<button class="btn btn-secondary" type="button" data-filter-to="rejected">Show rejected signals</button>';
   if (s.state === "completed_with_errors") actions = '<button class="btn btn-secondary" type="button" data-filter-to="problems">Show affected days</button>';
+  if (s.state === "completed_with_finding" && s.finding_day) actions = `<button class="btn btn-secondary" type="button" data-show-day="${s.finding_day}">Show day ${s.finding_day}</button>`;
   if (s.state === "cancelled") actions = '<button class="btn btn-primary" type="button" data-rerun>Run again (same seed)</button>';
   setStatus({ state: s.state, title: s.title, detail: s.detail, actions });
 }
@@ -197,7 +198,8 @@ function renderStats() {
     ["Portfolio (simulated)", money(value)],
   ];
   if (!S.running) cells.push(["Change (simulated)", signedMoney(value - S.params.sim_initial_cash)]);
-  el.innerHTML = cells.map(([k, v, emph]) => `<div class="stat"${emph ? ' data-emph="true"' : ""}><dt>${h(k)}</dt><dd class="fig-l">${h(v)}</dd></div>`).join("");
+  const keyOf = (k) => (k.startsWith("Day") ? "days" : k.startsWith("Change") ? "change" : "");
+  el.innerHTML = cells.map(([k, v, emph]) => `<div class="stat"${keyOf(k) ? ` data-key="${keyOf(k)}"` : ""}${emph ? ' data-emph="true"' : ""}><dt>${h(k)}</dt><dd class="fig-l">${h(v)}</dd></div>`).join("");
 }
 
 // ---------- charts ----------
@@ -302,7 +304,7 @@ function rowHtml(r) {
   const meta = r.state === "bought" || r.state === "sold" ? `cash ${signedMoney(r.cash_flow)}` : r.proposal && r.state === "rejected" ? `value ${money(r.proposal.value)}` : "";
   const sel = S.selected === r.day;
   return `<li role="option" class="row" id="row-d${r.day}" data-key="d${r.day}" data-day="${r.day}" data-state="${r.state}" aria-selected="${sel}" tabindex="${S.active === `d${r.day}` ? 0 : -1}">
-    <span class="day">Day ${r.day}</span>${glyph(r.state)}<span><span class="sr-only">${h(labelFor(r))}. </span><span class="row-title">${h(r.title)}</span><br><span class="row-reason">${h(r.reason)}</span></span><span class="meta">${h(meta)}</span></li>`;
+    <span class="day">Day ${r.day}</span>${glyph(r.state)}<span>${r.title.startsWith(labelFor(r)) ? "" : `<span class="sr-only">${h(labelFor(r))}. </span>`}<span class="row-title">${h(r.title)}</span><br><span class="row-reason">${h(r.reason)}</span></span><span class="meta">${h(meta)}</span></li>`;
 }
 function groupHtml(g) {
   const n = g.records.length;
@@ -646,7 +648,12 @@ function enterRunView() {
   setView("chart");
   setNarrowTab(S.narrowTab || "chart");
 }
-function renderAll() { renderStatus(); renderSummaryBar(); renderStats(); if (S.panel === "timeline") renderTimeline(); scheduleCharts(); }
+function renderTabCount() {
+  const t = $("#tab-decisions");
+  const n = S.records.length;
+  t.innerHTML = n ? `Decisions <span class="tab-count">${n}</span>` : "Decisions";
+}
+function renderAll() { renderTabCount(); renderStatus(); renderSummaryBar(); renderStats(); if (S.panel === "timeline") renderTimeline(); scheduleCharts(); }
 let rafPending = false;
 function scheduleRender() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; renderAll(); }); }
 function clientSummary(state) {
@@ -743,6 +750,16 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-rerun]")) { rerunSameSeed(); return; }
   if (e.target.closest("#try-again")) { form.requestSubmit(); return; }
   if (e.target.closest("#edit-btn")) { openDrawer(); return; }
+  const showDay = e.target.closest("[data-show-day]");
+  if (showDay) {
+    const day = Number(showDay.dataset.showDay);
+    S.filter = "all"; S.panel = "timeline";
+    if (narrowMQ.matches) setNarrowTab("decisions");
+    selectDay(day);
+    const row = $(`#row-d${day}`);
+    if (row) { row.scrollIntoView({ block: "center" }); focusItem(`d${day}`); }
+    return;
+  }
   const to = e.target.closest("[data-filter-to]");
   if (to) { S.filter = to.dataset.filterTo; S.panel = "timeline"; S.active = null; if (narrowMQ.matches) setNarrowTab("decisions"); renderTimeline(); const list = $("#timeline"); if (list) list.focus(); return; }
   const fixRun = e.target.closest("[data-fix-run]");

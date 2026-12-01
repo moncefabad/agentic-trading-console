@@ -194,6 +194,7 @@ def summarize(
     n_req, n_done = params["sim_days"], len(records)
     cap, qty = params["riskguard_max_pos_size"], params["alphabot_trade_qty"]
     title, detail, state, finding = "", "", "completed", None
+    finding_day: int | None = None
 
     if cancelled:
         state = "cancelled"
@@ -277,11 +278,13 @@ def summarize(
                 n = len(after)
                 finding = f"Finding: from day {last['day']} the position stayed open. {'All ' + str(n) + ' SELL signals were' if n != 1 else 'The SELL signal was'} over the {wording.money(cap)} cap."
                 detail = finding
+                finding_day = last["day"]
     return {
         "state": state,
         "title": title,
         "detail": detail,
         "finding": finding,
+        "finding_day": finding_day,
         "seed": seed,
         "days_requested": n_req,
         "days_completed": n_done,
