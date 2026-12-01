@@ -140,3 +140,10 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 
 ## 2026-12-01 — Screen reader check and preview QA
 - Run by Moncef, all steps passed (`Screen Reader Check.md`, VoiceOver on the preview `nol0ymz21`). Preview QA passed too. No fixes needed before production.
+
+## 2026-12-01 — Upstream issue, positioning copy, production
+- Upstream issue posted with Moncef's OK, text exactly as approved: https://github.com/kweinmeister/agentic-trading/issues/175 (open, no response yet). No follow-ups without asking.
+- Positioning (Moncef, 2026-12-01): a personal project, "a trading console where every agent decision explains itself". App header subtitle "A personal project · Google ADK + A2A"; About leads with why it exists, with the credits line and disclaimer at its bottom; footer keeps the disclaimer and links to About. README leads with the project and live demo; Apache-2.0 attribution, CHANGES.md and the Modified-by notes move to "Credits and licence" at the bottom.
+- Production deploy (approved) from `b204074`: https://agentic-trading-redesign.vercel.app. It replaced the broken first deployment. Previews stay protected. All checks pass (`Audit Evidence/Production Verification.md`).
+- Lighthouse on production (12.8.2, same settings): desktop 100 / 100 / 100, mobile 100 / 100 / 100 (performance / accessibility / best practices). Local was desktop 100 and mobile 95; the difference is compression and caching on Vercel.
+- Repo "About" website field set to the live URL. The repo description still says "Sample application to demonstrate Google ADK and A2A interoperability…"; left unchanged because only the website field was asked for.

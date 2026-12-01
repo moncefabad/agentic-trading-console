@@ -1,0 +1,19 @@
+{
+ "lighthouseVersion": "12.8.2",
+ "fetchTime": "2026-12-01T10:58:08.752Z",
+ "requestedUrl": "https://agentic-trading-redesign.vercel.app/",
+ "formFactor": "mobile",
+ "throttlingMethod": "simulate",
+ "scores": {
+  "performance": 1,
+  "accessibility": 1,
+  "best-practices": 1
+ },
+ "metrics": {
+  "first-contentful-paint": "0.9\u00a0s",
+  "largest-contentful-paint": "1.2\u00a0s",
+  "total-blocking-time": "0\u00a0ms",
+  "cumulative-layout-shift": "0",
+  "speed-index": "1.0\u00a0s"
+ }
+}
