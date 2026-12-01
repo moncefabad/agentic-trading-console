@@ -2,20 +2,31 @@
 
 This repository is an independent redesign by Moncef Abad of [kweinmeister/agentic-trading](https://github.com/kweinmeister/agentic-trading), licensed under the Apache License 2.0 (see [LICENSE](LICENSE)). It is not affiliated with Google or the original author.
 
-As Apache-2.0 §4(b) requires, this file lists the files changed by Moncef Abad (2026). Modified source files also carry a short "Modified by Moncef Abad, 2026" header.
+As Apache-2.0 §4(b) requires, this file lists the files changed by Moncef Abad (2026). Modified and added source files also carry a short "Modified by" or "Added by Moncef Abad, 2026" header.
+
+The agents' trading decisions are unchanged: seed 1234 at 100, 500 and 1,000 days gives byte-identical decision logs before and after these changes (method in `design/Progress Log.md`).
 
 ## Modified files
 
 | File | Change |
 |---|---|
-| `README.md` | Added a note at the top about the independent redesign |
-| `simulator/market.py` | Optional `seed`; a seeded run uses a private `random.Random` |
-| `simulator/main.py` | Optional `sim_seed` form field; every run picks or uses a seed and returns it |
-| `simulator/templates/index.html` | Seed field; seed shown with results |
-| `simulator/static/style.css` | Seed note style |
-| `tests/simulator/test_market.py`, `tests/simulator/test_main.py` | Seed tests |
-| `alphabot/agent_executor.py` | Loads a bounded window of ADK session events per step (performance only; decisions unchanged) |
+| `README.md` | Note at the top about the independent redesign |
+| `.gitignore` | Ignores `.vercel` |
+| `pyproject.toml`, `uv.lock` | Dev dependency `playwright`; pytest marker `e2e` |
+| `common/models.py` | Optional fields on `RiskCheckResult` (`rule`, `limit`, `actual`, `review`) and `TradeOutcome` (`signal`, `short_sma`, `long_sma`, `rule`, `limit`, `actual`, `review`) |
 | `common/config.py` | `DEFAULT_ALPHABOT_SESSION_EVENT_WINDOW` |
+| `riskguard/rules.py` | Each rejection also returns the rule id, limit and actual value. Reason strings unchanged |
+| `riskguard/agent.py` | Returns the result without empty fields |
+| `riskguard/__main__.py`, `alphabot/__main__.py` | `build_app()` factored out of `main()` so the app can run in process |
+| `alphabot/a2a_risk_tool.py` | Marks the review `completed`, `unavailable` (RiskGuard didn't answer) or `error` (bad reply) |
+| `alphabot/agent.py` | Attaches the signal, both SMAs and the risk result to its events as `custom_metadata` |
+| `alphabot/agent_executor.py` | Bounded window of ADK session events per step (performance only); copies decision details into the `TradeOutcome` |
+| `simulator/market.py` | Optional `seed`; a seeded run uses a private `random.Random` |
+| `simulator/main.py` | New UI at `/` and the JSON/SSE API; original page moved to `/classic`. `POST /run_simulation` unchanged apart from the optional seed |
+| `simulator/templates/index.html`, `simulator/static/style.css` | Seed field and seed note on the original page |
+| `tests/alphabot/test_a2a_risk_tool.py`, `test_agent.py`, `test_agent_executor.py` | Review status, decision metadata and passthrough tests |
+| `tests/riskguard/test_rules.py`, `test_agent.py` | Rule, limit and actual tests |
+| `tests/simulator/test_market.py`, `test_main.py` | Seed tests |
 | `tests/integration/test_compliance_integration.py` | AlphaBot runner mocks accept `run_config` |
 
 ## Added files
@@ -23,6 +34,19 @@ As Apache-2.0 §4(b) requires, this file lists the files changed by Moncef Abad 
 | File | Purpose |
 |---|---|
 | `CHANGES.md` | This list |
-| `.github/workflows/redesign-tests.yml` | Runs ruff, ty and pytest on the `redesign` and `design/**` branches |
+| `simulator/engine.py` | Runs a simulation day by day and classifies each day into one of 10 decision states |
+| `simulator/wording.py` | Labels and plain-language explanations for each state and run outcome |
+| `simulator/api.py` | `GET /api/config`, `POST /api/run`, `GET /api/stream` (SSE); field validation; demo day cap and rate limit |
+| `simulator/inprocess.py` | Hosts AlphaBot and RiskGuard in one process for the online demo. A2A messages are unchanged; only the network hop is replaced |
+| `simulator/templates/app.html` | The redesigned page |
+| `simulator/static/css/tokens.css`, `fonts.css`, `app.css` | Design tokens (light and dark), font faces, layout and components |
+| `simulator/static/js/app.js`, `charts.js`, `states.js`, `prerun.js`, `format.js` | Front end (plain ES modules, no build step). Plotly loads only when results render |
+| `simulator/static/fonts/inter/`, `simulator/static/fonts/ibm-plex-mono/` | Inter and IBM Plex Mono, WOFF2, only the weights used. SIL Open Font License 1.1, see the `OFL.txt` in each folder |
+| `index.py`, `vercel.json`, `.vercelignore` | One-function Vercel demo (`DEMO_MODE=1`, 500-day cap, per-IP rate limit) |
+| `scripts/usability_session.sh` | Starts old and new UIs plus the outage demo for a usability session |
+| `.github/workflows/redesign-tests.yml` | ruff, ty, pytest, JS unit tests and Playwright e2e on `redesign` and `design/**` |
 | `tests/alphabot/test_session_window_equivalence.py` | Proves the session window doesn't change decisions |
-| `design/` | Audit, design notes, screenshots and evidence |
+| `tests/simulator/test_engine.py`, `test_api.py` | Engine states, reproducibility, outages, API and rate limit |
+| `tests/js/prerun.test.mjs` | Validation and pre-run maths (`node --test`) |
+| `tests/e2e/` | Browser tests: prototype flow, keyboard, outage, cancel, validation, narrow layout and theme |
+| `design/` | Audit, design notes, screenshots, recording and evidence |

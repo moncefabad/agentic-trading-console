@@ -80,3 +80,27 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 - **Contrast:** 54 token pairs, all AA in both modes; one token darkened during the check. Method and script in `Tokens And Contrast.md`.
 - **Tabular figures:** Figma's API can't switch on `tnum`, so figures use IBM Plex Mono (monospaced). The same choice carries into code.
 - **Evidence:** `screenshots/hifi/`, Figma pages Foundations, Components, Screens 1440, Screens 390, Prototype.
+
+## 2026-12-01 · Build: the tests found real bugs
+- **What:** the Playwright flow test (the same path as the Figma prototype) found three bugs that manual clicking had missed:
+  - the Cancel button stopped working mid-run, because the status bar re-rendered on every streamed day and replaced the button;
+  - clicking a ✕ marker sometimes opened nothing, because the price line's point at the same spot caught the click;
+  - keyboard focus was lost when the timeline re-rendered.
+- **Use:** "test the prototype path, not just the functions".
+
+## 2026-12-01 · Same decisions, new interface
+- **Proof:** seed 1234 at 100, 500 and 1,000 days through the three real services gives byte-identical decision logs before and after the whole redesign. The new fields are additive and the reason strings are unchanged.
+
+## 2026-12-01 · Outages are testable on purpose
+- **What:** the demo can simulate RiskGuard going down from a chosen day. The A2A call fails exactly as a real outage would, at the transport level.
+- **Why:** you can't design or usability-test an error state you can't reproduce. Seed 1234 with an outage from day 88 gives the same 9 affected days every time.
+- **Result on screen:** "Completed with errors · 9 days had no risk review", "Rejected by RiskGuard: 0", and the note "These markers are not rejections."
+
+## 2026-12-01 · The seed 2 story for the prototype flow
+- **What:** default settings, then the pre-run fix (quantity 66: "66 × $151.50 = $9,999"). With seed 2 the price climbs past $151.51 once: day 281, a BUY at $151.99, actual $10,032, over the cap by $32.
+- **Why it's a good demo:** the fix is honest. It makes room for a 50% rise, not a guarantee, and the one rejection shows the rule working, with its exact numbers.
+
+## 2026-12-01 · Accessibility and performance, measured the same way twice
+- axe-core: before, 1 critical and 2 serious rule failures on the results page; after, 0 of any impact on 8 checks (4 screens × light/dark).
+- Lighthouse, setup page, same tool version and throttling: desktop 64 → 100 performance, 84 → 100 accessibility; mobile 56 → 95 and 84 → 100.
+- **Caveats to keep in the story:** Lighthouse measures only the setup page (results need a run). Local responses weren't gzip-compressed. Plotly is deferred until results render, which is why setup is fast.

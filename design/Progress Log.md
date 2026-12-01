@@ -97,3 +97,29 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Copy tweaks applied in `Microcopy.md` and `Decision State Model.md`; D1 resolved (explicit `review: "unavailable"`).
 - Exports: `design/screenshots/hifi/` (30 PNGs, light and dark).
 - Waiting on the hi-fi checkpoint. Phase 4 not started.
+
+## 2026-12-01 — Phase 4 build
+- Design fixes from the hi-fi review applied in Figma first (glyphs only for day states, cap label in the legend, cash ± on rows, "N of N rules passed", disabled zero-count chips, info banner for findings, selected ring on both charts, labelled signal line, "If executed (didn't happen)" column, "TECH (synthetic)", environment-aware outage copy, 390px menu). Exports refreshed in `screenshots/hifi/`.
+- Data fields (upstream-able, separate commits `0b45ad0`, `787e004`, `b5943b9`): rule, limit, actual on RiskGuard results; signal and SMAs on AlphaBot outcomes; `review` = completed / unavailable / error. Reason strings unchanged.
+- Engine and API (`4064627`, `d84cbb2`): 10 day states, run summary, `POST /api/run`, `GET /api/stream` (SSE), field validation, demo cap (500 days) and per-IP rate limit (3 per minute, 20 per hour). Demo outage injection for testing and the usability session. `POST /run_simulation` unchanged; original page at `/classic`.
+- Front end (`cbed0bd`, `df151ed`): tokens from the Figma variables, bundled Inter and IBM Plex Mono (OFL), setup with validation and pre-run maths, streaming with cancel, results, timeline, trade detail with A2A and Raw JSON tabs, table view and CSV, all error states, 390px tabs and menu, System/Light/Dark. Plotly basic bundle loads only when results render.
+- Tests (`bcf83d2`, `d44faef`): 187 pytest, 7 JS unit, 6 Playwright e2e. CI split: e2e runs on `ubuntu-24.04` because Playwright 1.55 doesn't support `ubuntu-latest` (26.04) yet.
+- Bugs found by the e2e tests and fixed: Cancel button detached by per-frame re-renders; marker clicks caught by the price line; timeline focus lost after re-render.
+- Byte-identical decision logs (seed 1234, 100/500/1,000 days, three real services, legacy endpoint) after all Phase 4 changes. Timings 0.81 / 2.26 / 4.64 s.
+- Local-mode copy checked with real services: RiskGuard stopped → "Completed with errors · 6 days had no risk review" with the URL and start command; AlphaBot stopped → "Couldn't start: AlphaBot isn't responding."
+- axe-core 4.14 on setup, results, detail and outage, light and dark: 0 violations of any impact (`Audit Evidence/Axe After.json`). Before: setup 2 serious + 2 moderate rules; results 1 critical + 2 serious + 2 moderate (`Axe And Keyboard Results.json`).
+- Lighthouse 12.8.2 on the setup page, same method before and after (local server, `/`, default simulated throttling):
+
+| | Performance | Accessibility | Best practices |
+|---|---|---|---|
+| Desktop before | 64 | 84 | 96 |
+| Desktop after | 100 | 100 | 100 |
+| Mobile before | 56 | 84 | 96 |
+| Mobile after | 95 | 100 | 100 |
+
+- Vercel: `index.py` + `vercel.json` one-function demo. Preview on MandM (Hobby), Vercel Authentication on. Measured on the preview: 500-day stream, first day event at 2.3 s (cold), end at 6.7 s; rate limit returns 429 on the third run within a minute; 600 days → "Runs are limited to 500 days in the online demo."
+  - Incident: Vercel assigns a project's **first** deploy to production. `agentic-trading-redesign.vercel.app` was created and is public. That build had a catch-all rewrite, so it only returns 404 JSON. Removing the alias needs Moncef's approval in the CLI; raised at the checkpoint. Later deploys are previews only.
+- Figma vs browser side-by-sides: 19 pairs in `screenshots/build/` (`Compare*.png`; raw captures `Build*.png`). Capture scripts in `Audit Evidence/capture/`.
+- Recording: `Recording/Full Flow Recording.mp4` (Playwright video, 70 s): setup warning → fix → run → results → click the ✕ on day 281 → rule detail → A2A messages → Raw JSON → Rejected filter → table → planned outage → Problems filter.
+- Usability kit: `Usability Test Script.md`, `Usability Notes Template.md`, `scripts/usability_session.sh` (old UI at `/classic`, new at `/`, outage demo on :8001).
+- Services stopped after use.
