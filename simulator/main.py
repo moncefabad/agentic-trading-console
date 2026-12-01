@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: optional market seed, returned with results.
 """FastAPI application for the Trading Simulator UI.
 
 Provides a web interface to configure and run trading simulations using
@@ -9,6 +10,7 @@ and performance metrics using Plotly charts.
 import locale
 import logging
 import os
+import random
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -522,6 +524,11 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
     sim_logger.setLevel(logging.INFO)
     sim_logger.propagate = False
 
+    # Every run uses a seed so it can be reproduced; pick one if none was given.
+    seed = params.get("sim_seed")
+    if seed is None:
+        seed = random.SystemRandom().randrange(1, 1_000_000)
+
     daily_results = []
     signals = []
     approved_buy_days, approved_buy_prices = [], []
@@ -531,6 +538,7 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
 
     try:
         sim_logger.info("Initializing simulation components...")
+        sim_logger.info(f"Market seed: {seed}")
         portfolio = PortfolioState(cash=params["sim_initial_cash"])
         market_sim = MarketDataSimulator(
             initial_price=params["sim_initial_price"],
@@ -538,6 +546,7 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
             trend=params["sim_trend"],
             history_size=params["alphabot_long_sma"]
             + 20,  # Ensure enough history for longest SMA
+            seed=seed,
         )
 
         alphabot_url = params.get(
@@ -761,6 +770,7 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
             "charts": charts,
             "signals_log": signals_log,
             "detailed_log": detailed_log,
+            "seed": seed,
         }
 
     except (ConnectionError, httpx.ConnectError) as ce:
@@ -771,6 +781,7 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
             "success": False,
             "error": error_msg,
             "detailed_log": "\n".join(sim_log_list),
+            "seed": seed,
         }
     except A2AClientError as a2a_err:
         error_msg = f"A2A Client Error: {a2a_err}. Check the AlphaBot server logs for more details."
@@ -784,6 +795,7 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
             "success": False,
             "error": error_msg,
             "detailed_log": "\n".join(sim_log_list),
+            "seed": seed,
         }
     except Exception as e:  # General fallback for other unexpected errors
         error_msg = f"Unexpected Simulation Error: {e}"
@@ -793,6 +805,7 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
             "success": False,
             "error": error_msg,
             "detailed_log": "\n".join(sim_log_list),
+            "seed": seed,
         }
     finally:
         if ui_log_handler in sim_logger.handlers:
@@ -899,6 +912,12 @@ class SimulationRunParams(BaseModel):
         defaults.DEFAULT_ALPHABOT_URL,
         description="URL for AlphaBot service.",
     )
+    sim_seed: int | None = Field(
+        None,
+        ge=0,
+        le=2**31 - 1,
+        description="Optional market seed. The same seed and settings give the same run.",
+    )
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dictionary representation of the model."""
@@ -973,6 +992,7 @@ async def handle_run_simulation(
         "ALPHABOT_SERVICE_URL",
         defaults.DEFAULT_ALPHABOT_URL,
     ),  # Get from env or default
+    sim_seed: Annotated[str | None, Form()] = None,
 ):
     """Handle the simulation run request, validating parameters via Pydantic."""
     # Note: We're removing the check for concurrent simulations as it was causing race conditions
@@ -992,6 +1012,7 @@ async def handle_run_simulation(
         "riskguard_max_pos_size": riskguard_max_pos_size,
         "riskguard_max_concentration": riskguard_max_concentration,
         "alphabot_url": alphabot_url,
+        "sim_seed": sim_seed,
     }
 
     try:
@@ -1008,6 +1029,7 @@ async def handle_run_simulation(
             riskguard_max_pos_size=riskguard_max_pos_size,
             riskguard_max_concentration=riskguard_max_concentration,
             alphabot_url=alphabot_url.rstrip("/"),  # Ensure no trailing slash
+            sim_seed=int(sim_seed) if sim_seed and sim_seed.strip() else None,
         )
         params_dict = sim_params.to_dict()
     except ValidationError as e:
@@ -1044,6 +1066,7 @@ async def handle_run_simulation(
                     "detailed_log",
                     "No detailed log available.",
                 ),
+                "seed": results.get("seed"),
             },
         },
         "params": params_dict,

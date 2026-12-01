@@ -699,3 +699,82 @@ async def test_run_simulation_async_edge_cases() -> None:
         res_fail = await run_simulation_async(params_fail)
         assert res_fail["success"] is True
         assert "Execution FAILED." in res_fail["signals_log"]
+
+
+# Added by Moncef Abad, 2026: seed tests.
+_SEED_PARAMS = {
+    "alphabot_short_sma": 5,
+    "alphabot_long_sma": 30,
+    "alphabot_trade_qty": 100,
+    "sim_days": 3,
+    "sim_initial_cash": 100000.0,
+    "sim_initial_price": 100.0,
+    "sim_volatility": 0.02,
+    "sim_trend": 0.0005,
+    "riskguard_url": "http://127.0.0.1:8080",
+    "riskguard_max_pos_size": 10000.0,
+    "riskguard_max_concentration": 50,
+    "alphabot_url": "http://127.0.0.1:8081",
+}
+
+
+async def _no_action(*args, **kwargs):
+    return {
+        "approved_trade": None,
+        "rejected_trade": None,
+        "reason": "No action",
+        "error": None,
+    }
+
+
+@pytest.mark.asyncio
+async def test_run_simulation_async_returns_given_seed_and_same_prices() -> None:
+    """A given seed is returned, and the same seed gives the same prices."""
+    from simulator.main import run_simulation_async
+
+    params = {**_SEED_PARAMS, "sim_seed": 1234}
+    with patch("simulator.main._call_alphabot_a2a", side_effect=_no_action):
+        first = await run_simulation_async(params)
+        second = await run_simulation_async(params)
+    assert first["seed"] == second["seed"] == 1234
+    assert first["signals_log"] == second["signals_log"]
+
+
+@pytest.mark.asyncio
+async def test_run_simulation_async_picks_seed_when_missing() -> None:
+    """Without a seed, a run still reports the seed it used."""
+    from simulator.main import run_simulation_async
+
+    with patch("simulator.main._call_alphabot_a2a", side_effect=_no_action):
+        res = await run_simulation_async(dict(_SEED_PARAMS))
+    assert isinstance(res["seed"], int)
+    assert res["seed"] > 0
+
+
+def test_simulation_run_params_seed_validation() -> None:
+    """The seed is optional and must be a non-negative 32-bit integer."""
+    from pydantic import ValidationError
+
+    from simulator.main import SimulationRunParams
+
+    assert SimulationRunParams(alphabot_short_sma=5).sim_seed is None
+    assert SimulationRunParams(alphabot_short_sma=5, sim_seed=0).sim_seed == 0
+    with pytest.raises(ValidationError):
+        SimulationRunParams(alphabot_short_sma=5, sim_seed=-1)
+
+
+def test_run_simulation_form_accepts_seed_and_shows_it() -> None:
+    """POST /run_simulation accepts an optional seed and shows it on the results page."""
+    with patch("simulator.main._call_alphabot_a2a", side_effect=_no_action):
+        resp = client.post(
+            "/run_simulation",
+            data={"alphabot_short_sma": "5", "sim_days": "3", "sim_seed": "1234"},
+        )
+        empty = client.post(
+            "/run_simulation",
+            data={"alphabot_short_sma": "5", "sim_days": "3", "sim_seed": ""},
+        )
+    assert resp.status_code == 200
+    assert "Seed: 1234" in resp.text
+    assert empty.status_code == 200
+    assert "Seed: " in empty.text

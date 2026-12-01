@@ -9,6 +9,11 @@ As Apache-2.0 §4(b) requires, this file lists the files changed by Moncef Abad 
 | File | Change |
 |---|---|
 | `README.md` | Added a note at the top about the independent redesign |
+| `simulator/market.py` | Optional `seed`; a seeded run uses a private `random.Random` |
+| `simulator/main.py` | Optional `sim_seed` form field; every run picks or uses a seed and returns it |
+| `simulator/templates/index.html` | Seed field; seed shown with results |
+| `simulator/static/style.css` | Seed note style |
+| `tests/simulator/test_market.py`, `tests/simulator/test_main.py` | Seed tests |
 
 ## Added files
 

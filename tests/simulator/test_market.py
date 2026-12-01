@@ -194,3 +194,27 @@ def test_market_data_simulator_single_history_size() -> None:
     # Check that history size is maintained
     assert len(simulator.history) == 1
     assert simulator.history[0] == simulator.get_current_price()
+
+
+# Added by Moncef Abad, 2026: seed tests.
+def test_market_data_simulator_same_seed_same_path() -> None:
+    """The same seed gives an identical price path."""
+    a = MarketDataSimulator(initial_price=100.0, volatility=0.02, trend=0.0005, seed=42)
+    b = MarketDataSimulator(initial_price=100.0, volatility=0.02, trend=0.0005, seed=42)
+    assert [a.next_price() for _ in range(200)] == [b.next_price() for _ in range(200)]
+
+
+def test_market_data_simulator_different_seeds_differ() -> None:
+    """Different seeds give different price paths."""
+    a = MarketDataSimulator(seed=1)
+    b = MarketDataSimulator(seed=2)
+    assert [a.next_price() for _ in range(20)] != [b.next_price() for _ in range(20)]
+
+
+def test_market_data_simulator_seed_ignores_global_random(monkeypatch) -> None:
+    """A seeded simulator uses its own generator, not the module-level random."""
+    expected = [MarketDataSimulator(seed=7).next_price() for _ in range(1)]
+    monkeypatch.setattr(random, "normalvariate", lambda mu, sigma: 0.5)
+    seeded = MarketDataSimulator(seed=7)
+    assert [seeded.next_price() for _ in range(1)] == expected
+    assert seeded.seed == 7

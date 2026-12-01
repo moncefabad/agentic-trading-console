@@ -1,3 +1,4 @@
+/* Modified by Moncef Abad, 2026: seed note style. */
 /* Styles for the Agentic Trading Simulator UI */
 
 body {
@@ -200,4 +201,10 @@ footer a:hover {
   text-align: center;
   font-weight: bold;
   font-size: 0.95em;
+}
+
+.seed-note {
+  margin-left: 0.75em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
 }

@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: optional seed for reproducible runs.
 """Simulates market price movements for trading algorithm testing."""
 
 import random
@@ -13,6 +14,7 @@ class MarketDataSimulator:
         volatility: float = 0.02,
         trend: float = 0.0005,
         history_size: int = 60,
+        seed: int | None = None,
     ) -> None:
         """Initialize the market data simulator.
 
@@ -21,6 +23,9 @@ class MarketDataSimulator:
             volatility: The standard deviation of the daily price change percentage.
             trend: The average daily price change percentage (drift).
             history_size: The maximum number of historical prices to store.
+            seed: Optional seed. When set, prices come from a private
+                ``random.Random(seed)`` so the same seed gives the same path.
+                When None, the module-level ``random`` is used, as before.
 
         """
         self.current_price: float = initial_price
@@ -29,10 +34,17 @@ class MarketDataSimulator:
         # Store a rolling window of historical prices.
         self.history: deque[float] = deque(maxlen=history_size)
         self.history.append(self.current_price)  # Start history with the initial price
+        self.seed: int | None = seed
+        self._rng: random.Random | None = (
+            random.Random(seed) if seed is not None else None
+        )
 
     def _generate_and_add_price(self) -> None:
         """Generate the next price based on trend and volatility, and add it to history."""
-        change_pct = random.normalvariate(self.trend, self.volatility)
+        normalvariate = (
+            self._rng.normalvariate if self._rng is not None else random.normalvariate
+        )
+        change_pct = normalvariate(self.trend, self.volatility)
         self.current_price *= 1 + change_pct
         self.current_price = max(
             1.0,

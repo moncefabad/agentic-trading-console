@@ -1,3 +1,4 @@
+{# Modified by Moncef Abad, 2026: optional market seed field; seed shown with results. #}
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -191,6 +192,17 @@
             <output>{{ params.sim_trend | default(DEFAULT_SIM_TREND) }}</output
             ><br />
 
+            <label for="sim_seed">Market Seed (optional):</label>
+            <input
+              title="Same seed and settings give the same simulated price path. Leave empty for a random seed."
+              type="number"
+              id="sim_seed"
+              name="sim_seed"
+              min="0"
+              step="1"
+              value="{{ params.sim_seed if params.sim_seed is not none else '' }}"
+            /><br />
+
             <button type="submit">🚀 Run Simulation</button>
           </form>
           <p class="info-note">
@@ -205,6 +217,9 @@
           {% if status.message %}
           <div class="status-message {% if status.is_error %}error{% endif %}">
             {{ status.message }}
+            {% if status.results and status.results.seed is defined %}
+            <span class="seed-note">Seed: {{ status.results.seed }}</span>
+            {% endif %}
           </div>
           {% endif %} {% if status.results and status.results.final_portfolio %}
           <div class="results-grid">
