@@ -82,3 +82,18 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Authorship: repo-local git identity set to Moncef Abad with the moncefabad GitHub no-reply address. Redesign commits rewritten (author and committer); upstream commits untouched. Force-pushed `redesign` only. Commit hashes in these docs updated to the rewritten ones.
 - README and CHANGES now name Moncef Abad; every "Modified/Added by" header says Moncef Abad.
 - Transfer of the fork to moncefabad: requested (see below).
+
+## 2026-12-01 — GitHub move done; Phase 3 hi-fi and prototype
+- Transfer accepted: repo is now github.com/moncefabad/agentic-trading-redesign (public, fork of kweinmeister/agentic-trading). Local `origin` updated; `upstream` push stays disabled.
+- Figma hi-fi (file "Agentic Trading Redesign"):
+  - Foundations: 28 colour variables (Light/Dark), spacing, radius, 12 text styles (Inter + IBM Plex Mono for figures).
+  - Contrast: 54 token pairs, all pass AA in both modes (`Tokens And Contrast.md`, script in `Audit Evidence/contrast_check.py`). One fix: `border/strong` darkened.
+  - Components with variants: Glyph (10), Status badge (10), Timeline row (10 states × selected), Run status bar (8), Pre-run warning (4), Risk rule row (3), Parameter field (4), Button (6), Filter chip (2), Settings panel (3), Settings summary (2), Trade detail panel (3), top bars, Simulated label, 11 chart components drawn from real seeded runs.
+  - Screens 1440: setup + warning (= empty state), fix applied, validation, failed to start, streaming, results, rejected detail, executed detail, filter Rejected, table view, A2A inspector, zero trades, RiskGuard unavailable. Dark copies of 6.
+  - Screens 390: setup, streaming (Decisions tab), results (Chart tab), trade detail, zero trades, RiskGuard unavailable. Dark copies of 4.
+  - Prototype: 6 frames, 9 interactions, flow starting point set.
+  - Cover and Audit evidence pages filled.
+- Real data in the designs: seed 1234 (500 days; 9 trades, 7 rejected SELLs from day 177), seed 10 (150 days; zero trades, 3 rejected BUYs), and seed 1234 with RiskGuard failing from day 88 (9 days with no risk review). Generated in-process with the real AlphaBot logic and RiskGuard rule function.
+- Copy tweaks applied in `Microcopy.md` and `Decision State Model.md`; D1 resolved (explicit `review: "unavailable"`).
+- Exports: `design/screenshots/hifi/` (30 PNGs, light and dark).
+- Waiting on the hi-fi checkpoint. Phase 4 not started.

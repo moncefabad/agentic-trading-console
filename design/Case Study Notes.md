@@ -70,3 +70,13 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 - **Demo:** one function, copy agreed: "The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced." Hobby plan only.
 - **Keep for the story:** my first performance hypothesis (re-sent price history) was wrong. Profiling showed the ADK session deep-copy. Show the wrong guess, then the evidence.
 - **Repo:** moved to github.com/moncefabad/agentic-trading-redesign so it's credited to Moncef Abad.
+
+## 2026-12-01 · Hi-fi built on real runs, not mock data
+- **Decision:** every chart and timeline row in Figma comes from an actual seeded run (seeds 1234 and 10), generated in-process with the real AlphaBot and RiskGuard logic. The designs show what the simulator really does.
+- **What the real data showed:**
+  - Seed 1234: from day 124 the strategy is stuck long; all 7 SELL signals are rejected by the size cap. That's the exit-blocking issue, visible in the UI.
+  - Seed 10: zero trades. The price never fell to $100.00, so no BUY fit the $10,000 cap.
+- **Outage scenario:** RiskGuard failing from day 88 gives 9 days with no risk review. The old UI would have drawn them as 9 red "Rejected". The new UI shows ◇ "RiskGuard unavailable", "Rejected by RiskGuard: 0", and "Completed with errors".
+- **Contrast:** 54 token pairs, all AA in both modes; one token darkened during the check. Method and script in `Tokens And Contrast.md`.
+- **Tabular figures:** Figma's API can't switch on `tnum`, so figures use IBM Plex Mono (monospaced). The same choice carries into code.
+- **Evidence:** `screenshots/hifi/`, Figma pages Foundations, Components, Screens 1440, Screens 390, Prototype.

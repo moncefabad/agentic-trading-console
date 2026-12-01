@@ -32,7 +32,9 @@ Formatting rules:
 
 Shown above the Run button when a setting will block trades. The run is still allowed.
 
-**Trade size vs cap** (triggers when `cap ÷ quantity` is at or below 1.25 × the starting price):
+**Trade size vs cap.** It triggers when `cap ÷ quantity` (the price above which every trade is over the cap) is at or below 1.5 × the starting price, so it also catches caps the price only reaches later. Two cases:
+
+- *From the start* (threshold ≤ starting price):
 
 > **Most BUYs will be rejected.** With 100 shares and a $10,000 cap, any BUY above $100.00 is over the cap. The price starts at $100.00.
 >
@@ -42,7 +44,19 @@ The fixes allow a 50% rise from the starting price:
 - quantity = ⌊cap ÷ (1.5 × start)⌋;
 - cap = ⌈1.5 × quantity × start⌉, rounded up to the next $1,000.
 
-After a fix is applied: "Quantity set to 66. BUYs fit the cap up to $151.51." Includes an [Undo] link.
+- *Later* (threshold above the start but within +50%):
+
+> **BUYs above $112.50 will be rejected.** With 80 shares and a $9,000 cap, any BUY above $112.50 is over the cap. That's 12.5% above the $100.00 starting price.
+>
+> [Set quantity to 60] [Raise cap to $12,000] [Run anyway]
+
+The maths stays visible under the buttons, e.g. "Set quantity to 66: 66 × $151.50 = $9,999, room for a 50% rise. Raise cap to $15,000: 100 × $150.00 = $15,000."
+
+After a fix is applied: "Quantity set to 66. 66 × $151.50 = $9,999. BUYs fit the $10,000 cap up to $151.51." Includes an [Undo] link.
+
+**Post-run, zero trades caused by the cap.** Name the day and the threshold:
+- If the price crossed the threshold during the run: "From day {d} the price was above ${t}, so every BUY was over the ${cap} cap."
+- If it was above the threshold all run (real example, seed 10, 150 days): "The price stayed above $100.00 the whole run, so every BUY was over the $10,000 cap."
 
 **Other checks:**
 - **Cash:** "One trade costs $12,000 at the starting price, more than the $10,000 starting cash. Every BUY will be rejected for insufficient cash."
@@ -77,14 +91,19 @@ After a fix is applied: "Quantity set to 66. BUYs fit the cap up to $151.51." In
 
 | State | Copy |
 |---|---|
-| Warming up | Warming up. The 30-day SMA needs 30 prices: day 12 of 30. |
+| Warming up | Warming up · needs 30 days of prices for the long average (day 12 of 30). *(uses the actual Long SMA)* |
 | No signal | No signal. Short SMA 98.12 stayed below long SMA 99.40. |
-| Signal, holding (BUY) | BUY signal, no new trade: already holding 100 shares. |
-| Signal, holding (SELL) | SELL signal, nothing to sell: no shares held. |
-| Signal, holding (repeat) | BUY signal ignored: same as the trade RiskGuard rejected on day 51. |
+| Signal, already holding (BUY while long) | **Signal, already holding · no new trade.** SMAs crossed upward, but the strategy is already in a position. |
+| Signal, nothing to sell (SELL while flat) | **Signal, nothing to sell · no trade.** SMAs crossed downward, but the strategy holds no shares. |
+| Signal, not enough shares | **Signal, not enough shares · no trade.** SMAs crossed downward, but the trade quantity is more than the shares held. |
+| Signal ignored (repeat) | **Signal ignored · repeat of day 51.** Same trade RiskGuard rejected on day 51. |
+| Signal, position corrected | **Signal, position corrected · no trade.** AlphaBot thought it was long but no shares were held, so it reset to flat. |
 | Bought | Bought 100 at $98.24. RiskGuard approved: all 3 rules passed. |
 | Sold | Sold 100 at $94.19. RiskGuard approved: both rules passed. |
-| Approved, not executed | Approved, but not executed: not enough cash at execution ($9,800 available, $10,050 needed). |
+| Approved, not executed · not enough cash | BUY needed $10,050 at execution; cash was $9,800. |
+| Approved, not executed · not enough shares | SELL of 100 at execution; 60 shares held. |
+| Approved, not executed · proposal incomplete | AlphaBot's approved proposal had no price. Open the raw messages. |
+| Approved, not executed · unknown action | Action 'HOLD' isn't BUY or SELL. |
 | Error | Something went wrong on day 143: AlphaBot's reply was missing the decision. Open the raw messages for details. |
 
 ## Rejections, by rule
