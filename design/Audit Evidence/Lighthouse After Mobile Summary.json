@@ -1,0 +1,36 @@
+{
+ "lighthouseVersion": "12.8.2",
+ "fetchTime": "2026-12-01T02:02:59.528Z",
+ "requestedUrl": "http://127.0.0.1:8000/",
+ "configSettings": {
+  "formFactor": "mobile",
+  "throttlingMethod": "simulate",
+  "throttling": {
+   "rttMs": 150,
+   "throughputKbps": 1638.4,
+   "requestLatencyMs": 562.5,
+   "downloadThroughputKbps": 1474.5600000000002,
+   "uploadThroughputKbps": 675,
+   "cpuSlowdownMultiplier": 4
+  },
+  "screenEmulation": {
+   "mobile": true,
+   "width": 412,
+   "height": 823,
+   "deviceScaleFactor": 1.75,
+   "disabled": false
+  }
+ },
+ "scores": {
+  "performance": 0.95,
+  "accessibility": 1,
+  "best-practices": 1
+ },
+ "metrics": {
+  "first-contentful-paint": "2.0\u00a0s",
+  "largest-contentful-paint": "2.6\u00a0s",
+  "total-blocking-time": "0\u00a0ms",
+  "cumulative-layout-shift": "0",
+  "speed-index": "2.0\u00a0s"
+ }
+}
