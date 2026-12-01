@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: each rejection reports its rule, limit and actual.
 """Tests for the RiskGuard rules."""
 
 import pytest

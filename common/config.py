@@ -1,4 +1,5 @@
 # common/config.py
+# Modified by Moncef Abad, 2026: AlphaBot session event window default.
 """Central configuration file for default parameters."""
 
 # --- RiskGuard Defaults ---

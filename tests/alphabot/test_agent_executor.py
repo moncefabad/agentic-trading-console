@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: decision details reach the TradeOutcome.
 """Tests for the AlphaBot agent executor."""
 
 from unittest.mock import AsyncMock
