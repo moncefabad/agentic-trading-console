@@ -14,6 +14,9 @@ DEFAULT_ALPHABOT_SHORT_SMA: int = 5
 DEFAULT_ALPHABOT_LONG_SMA: int = 30
 DEFAULT_ALPHABOT_TRADE_QTY: int = 100
 DEFAULT_ALPHABOT_TRADE_DECISION_ARTIFACT_NAME: str = "trade_decision"
+# Added by Moncef Abad, 2026: recent ADK session events loaded per step. AlphaBot
+# reads only session state, so this bounds per-step cost without changing decisions.
+DEFAULT_ALPHABOT_SESSION_EVENT_WINDOW: int = 20
 
 # --- Simulator Defaults ---
 DEFAULT_SIMULATOR_PORT: int = 8000

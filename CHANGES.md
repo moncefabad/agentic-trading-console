@@ -14,6 +14,9 @@ As Apache-2.0 §4(b) requires, this file lists the files changed by Moncef Abad 
 | `simulator/templates/index.html` | Seed field; seed shown with results |
 | `simulator/static/style.css` | Seed note style |
 | `tests/simulator/test_market.py`, `tests/simulator/test_main.py` | Seed tests |
+| `alphabot/agent_executor.py` | Loads a bounded window of ADK session events per step (performance only; decisions unchanged) |
+| `common/config.py` | `DEFAULT_ALPHABOT_SESSION_EVENT_WINDOW` |
+| `tests/integration/test_compliance_integration.py` | AlphaBot runner mocks accept `run_config` |
 
 ## Added files
 
@@ -21,4 +24,5 @@ As Apache-2.0 §4(b) requires, this file lists the files changed by Moncef Abad 
 |---|---|
 | `CHANGES.md` | This list |
 | `.github/workflows/redesign-tests.yml` | Runs ruff, ty and pytest on the `redesign` and `design/**` branches |
+| `tests/alphabot/test_session_window_equivalence.py` | Proves the session window doesn't change decisions |
 | `design/` | Audit, design notes, screenshots and evidence |

@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: AlphaBot runner mocks accept run_config.
 """Compliance and integration tests for Simulator, AlphaBot, and RiskGuard."""
 
 import asyncio
@@ -249,7 +250,7 @@ async def test_riskguard_contract_and_lifecycle() -> None:
 async def test_alphabot_contract_and_lifecycle() -> None:
     """Test calling AlphaBot app and verify output contract, lifecycle events, and card endpoint."""
 
-    async def mock_run_async(user_id, session_id, new_message):
+    async def mock_run_async(user_id, session_id, new_message, **_kwargs):
         yield Event(
             author="AlphaBot",
             content=genai_types.Content(
@@ -375,7 +376,9 @@ async def test_simulator_alphabot_riskguard_e2e() -> None:
 
     try:
         # 2. Setup AlphaBot E2E proxy run_async
-        async def mock_alphabot_e2e_run_async(user_id, session_id, new_message):
+        async def mock_alphabot_e2e_run_async(
+            user_id, session_id, new_message, **_kwargs
+        ):
             text = new_message.parts[0].text
             input_payload = AlphaBotTaskPayload.model_validate_json(text)
 

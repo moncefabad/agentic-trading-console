@@ -1,3 +1,4 @@
+# Modified by Moncef Abad, 2026: bound the ADK session events copied per step.
 """Agent Executor for the AlphaBot agent."""
 
 import logging
@@ -8,12 +9,15 @@ from a2a.server.events import EventQueue
 from a2a.server.tasks.task_updater import TaskUpdater
 from a2a.types import Part, Task, TaskState, TaskStatus
 from google.adk import Runner
+from google.adk.agents.run_config import RunConfig
 from google.adk.memory import InMemoryMemoryService
 from google.adk.sessions import InMemorySessionService, Session
+from google.adk.sessions.base_session_service import GetSessionConfig
 from google.genai import types as genai_types
 from pydantic import ValidationError
 
 from alphabot.agent import root_agent as alphabot_adk_agent
+from common.config import DEFAULT_ALPHABOT_SESSION_EVENT_WINDOW
 from common.models import AlphaBotTaskPayload, TradeOutcome, TradeStatus
 
 logger = logging.getLogger(__name__)
@@ -22,9 +26,26 @@ logger = logging.getLogger(__name__)
 class AlphaBotAgentExecutor(AgentExecutor):
     """Executes the AlphaBot ADK agent logic in response to A2A requests."""
 
-    def __init__(self) -> None:
-        """Initialize the AlphaBotAgentExecutor."""
+    def __init__(
+        self,
+        session_event_window: int | None = DEFAULT_ALPHABOT_SESSION_EVENT_WINDOW,
+    ) -> None:
+        """Initialize the AlphaBotAgentExecutor.
+
+        Args:
+            session_event_window: How many recent ADK session events to load per
+                step. The agent reads only ``session.state``, never past events,
+                so this changes performance, not decisions. ``None`` loads the
+                full history (the original behaviour), which makes each step
+                slower as a run gets longer.
+
+        """
         self._adk_agent = alphabot_adk_agent
+        self._session_config = (
+            GetSessionConfig(num_recent_events=session_event_window)
+            if session_event_window is not None
+            else None
+        )
         self._adk_runner = Runner(
             app_name="alphabot_adk_runner",
             agent=self._adk_agent,
@@ -92,6 +113,7 @@ class AlphaBotAgentExecutor(AgentExecutor):
                 app_name=self._adk_runner.app_name,
                 user_id="a2a_user",
                 session_id=session_id_for_adk,
+                config=GetSessionConfig(num_recent_events=0),
             )
             if not session:
                 session = await self._adk_runner.session_service.create_session(
@@ -111,6 +133,7 @@ class AlphaBotAgentExecutor(AgentExecutor):
                 user_id="a2a_user",
                 session_id=session_id_for_adk,
                 new_message=adk_content,
+                run_config=RunConfig(get_session_config=self._session_config),
             ):
                 if event.actions and event.actions.state_delta:
                     captured_state_delta.update(event.actions.state_delta)
