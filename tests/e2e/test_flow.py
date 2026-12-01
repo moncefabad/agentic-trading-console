@@ -195,6 +195,31 @@ def test_narrow_layout_and_theme(browser, base_url) -> None:
     pg.reload()
     assert pg.evaluate("document.documentElement.dataset.theme") == "dark"
     run_and_wait(pg, 120, 1234)
-    expect(pg.get_by_role("tab", name="Decisions")).to_be_visible()
+    expect(pg.get_by_role("tab", name="Decisions 120")).to_be_visible()
     assert pg.evaluate("document.documentElement.scrollWidth") <= 390
+    # As in Figma: chart first, then stats, then the run summary with its actions.
+    order = pg.evaluate(
+        "['#chart-area', '#stats', '#summary-bar'].map(s => document.querySelector(s).getBoundingClientRect().top)"
+    )
+    assert order == sorted(order), order
     ctx.close()
+
+
+def test_finding_links_to_its_day(page) -> None:
+    """The finding banner's "Show day 124" selects that row and moves focus to it."""
+    expect = sync_api.expect
+    run_and_wait(page, 500, 1234)
+    page.get_by_role("button", name="Show day 124").click()
+    row = page.locator("#row-d124")
+    expect(row).to_be_focused()
+    expect(row).to_be_in_viewport()
+    assert page.evaluate("window.__sim.selected") == 124
+
+
+def test_axis_ticks_are_explicit(page) -> None:
+    run_and_wait(page, 500, 1234)
+    page.wait_for_selector("#price-plot .xtick text")
+    xt = page.evaluate("[...document.querySelectorAll('#price-plot .xtick text')].map(t => t.textContent)")
+    yt = page.evaluate("[...document.querySelectorAll('#price-plot .ytick text')].map(t => t.textContent)")
+    assert xt == ["Day 1", "Day 100", "Day 200", "Day 300", "Day 400", "Day 500"]
+    assert yt == ["$80", "$90", "$100", "$110", "$120", "$130", "$140"]
