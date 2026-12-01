@@ -1,0 +1,43 @@
+---
+# Added by Moncef Abad, 2026 (redesign fork). Runs the same checks as
+# python-app.yml on the redesign and design branches.
+
+name: Redesign tests
+
+"on":
+  push:
+    branches: ["redesign", "design/**"]
+  pull_request:
+    branches: ["redesign"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Lint with ruff
+        run: uv run ruff check
+
+      - name: Type check with ty
+        run: uv run ty check
+
+      - name: Test with pytest
+        run: uv run pytest
