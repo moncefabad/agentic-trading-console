@@ -23,7 +23,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Agentic Trading Simulator · independent redesign</title>
+    <title>Agentic Trading Simulator · every agent decision explained</title>
     <meta name="description" content="See every decision two A2A agents make, day by day: signal, proposal, risk review, execution and portfolio effect. Simulation with synthetic data." />
     <script>
       try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
@@ -41,7 +41,7 @@
     <header class="topbar">
       <div class="brand">
         <h1 class="brand-name">Agentic Trading Simulator</h1>
-        <span class="brand-sub">Independent redesign of an open-source ADK/A2A sample</span>
+        <span class="brand-sub">A personal project · Google ADK + A2A</span>
       </div>
       <span class="topbar-spacer"></span>
       <span class="sim-label" id="sim-label">Simulated · synthetic data</span>
@@ -53,7 +53,7 @@
           <option value="dark">Dark</option>
         </select>
       </label>
-      <button class="btn btn-ghost desktop-only" type="button" data-open="about-dialog">About the demo</button>
+      <button class="btn btn-ghost desktop-only" type="button" data-open="about-dialog">About</button>
       <a class="btn btn-ghost desktop-only" href="https://github.com/moncefabad/agentic-trading-redesign">GitHub</a>
       <button class="btn btn-ghost menu-btn" type="button" data-open="menu-dialog" aria-haspopup="dialog">Menu</button>
     </header>
@@ -160,20 +160,20 @@
       <aside class="side" id="side" aria-label="Decisions"></aside>
     </div>
 
-    <footer class="site-footer">Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trading, Apache-2.0). Not affiliated with Google or the original author. Simulation with synthetic data; not financial advice.{% if demo %} The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced.{% endif %}</footer>
+    <footer class="site-footer">Simulation with synthetic data; not financial advice. <button class="link-btn" type="button" data-open="about-dialog">About this project</button></footer>
 
     <dialog id="about-dialog" aria-labelledby="about-title">
-      <h2 class="t-title" id="about-title">About the demo</h2>
-      <p>AlphaBot proposes trades from a moving-average crossover. RiskGuard approves or rejects each proposal against risk rules. The simulator runs the market and executes approved trades. They talk over the A2A protocol.</p>
-      <p>This is an independent redesign of an open-source ADK/A2A sample. It makes every decision visible: signal, proposal, risk review, execution and portfolio effect.</p>
+      <h2 class="t-title" id="about-title">About this project</h2>
+      <p>I swing trade and invest. The hard part of letting a strategy act on its own isn't the signal, it's trust. Why did it trade? Why didn't it? Was a "no" a risk decision, or something breaking? Agent tooling is racing ahead on autonomy and lagging on explainability, so I built this console to see what an agent trading tool looks like when every decision can be understood in a few seconds.</p>
+      <p>Two agents built on Google's Agent Development Kit (ADK) talk over the agent-to-agent (A2A) protocol. AlphaBot proposes trades from a moving-average crossover. RiskGuard approves or blocks each proposal with rule-based risk checks. The simulator runs a synthetic market from a reproducible seed and executes approved trades. The console shows every step: signal, proposal, risk review, execution and portfolio effect.</p>
       {% if demo %}<p>The online demo runs all three agents in one process; A2A messages are unchanged, only the network hop is replaced. Runs are limited to {{ max_days }} days.</p>{% endif %}
-      <p class="muted">Simulation with synthetic data; not financial advice. Prices are a random walk, so results say nothing about real markets.</p>
+      <p class="t-caption muted">Agents and simulator based on an open-source Google ADK/A2A sample (Apache-2.0). Simulation with synthetic data; not financial advice.</p>
       <form method="dialog"><button class="btn btn-secondary">Close</button></form>
     </dialog>
     <dialog id="menu-dialog" aria-labelledby="menu-title">
       <h2 class="t-title" id="menu-title">Menu</h2>
       <div class="menu-items">
-        <button class="btn btn-secondary" type="button" data-open="about-dialog">About the demo</button>
+        <button class="btn btn-secondary" type="button" data-open="about-dialog">About</button>
         <a class="btn btn-secondary" href="https://github.com/moncefabad/agentic-trading-redesign">GitHub</a>
         <div role="radiogroup" aria-labelledby="theme-label" class="theme-group">
           <span id="theme-label" class="t-micro muted" style="align-self:center;margin-right:var(--space-2)">Theme</span>

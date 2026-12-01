@@ -509,7 +509,7 @@ function renderDetail(focusTitle = false) {
       <p class="t-caption muted">A2A message/send · DataPart · one context per run. <button class="btn btn-ghost" type="button" id="toggle-prices" style="min-height:0;padding:0 2px;font-size:12px">${S.showAllPrices ? "Collapse prices" : "Show all prices"}</button></p>
       <div class="json-head"><h3 class="t-heading">Response from AlphaBot · artifact "response"</h3><button class="btn btn-ghost" type="button" data-copy="response">Copy JSON</button></div>
       <pre class="json" tabindex="0" aria-label="Response JSON">${jsonHtml(r.a2a.response, ["signal", "short_sma", "long_sma", "rule", "limit", "actual", "review"])}</pre>
-      <p class="t-caption muted">Blue lines are the redesign's optional fields; older agents omit them. RiskGuard's verdict is shown as AlphaBot reported it; the simulator doesn't capture the AlphaBot→RiskGuard messages.</p>`;
+      <p class="t-caption muted">Blue lines are the decision fields this console adds; older agents omit them. RiskGuard's verdict is shown as AlphaBot reported it; the simulator doesn't capture the AlphaBot→RiskGuard messages.</p>`;
   } else {
     body = `<div class="json-head"><h3 class="t-heading">Day ${r.day} record</h3><button class="btn btn-ghost" type="button" data-copy="record">Copy JSON</button></div><pre class="json" tabindex="0" aria-label="Day record JSON" style="max-height:none">${jsonHtml(r)}</pre>`;
   }
@@ -838,7 +838,7 @@ function renderEmpty() {
     <ol class="flow" aria-label="How a day works"><li class="step"><span class="t-strong">Simulator</span><span class="t-caption muted">new price</span></li><li class="arrow" aria-hidden="true">→ A2A</li><li class="step"><span class="t-strong">AlphaBot</span><span class="t-caption muted">signal → proposal</span></li><li class="arrow" aria-hidden="true">→ A2A</li><li class="step"><span class="t-strong">RiskGuard</span><span class="t-caption muted">rules → verdict</span></li><li class="arrow" aria-hidden="true">→ A2A</li><li class="step"><span class="t-strong">Simulator</span><span class="t-caption muted">execution → portfolio</span></li></ol>
     <p class="muted">Every day ends in exactly one of these states:</p>
     <ul class="states-legend">${items.map(([s, l, d]) => `<li><span class="badge" data-state="${s}">${glyph(s)}${h(l)}</span><span class="t-caption muted">${h(d)}</span></li>`).join("")}</ul>
-    <p class="t-caption muted">Independent redesign of an open-source ADK/A2A sample. Simulation with synthetic data; not financial advice.</p>`;
+    <p class="t-caption muted">Simulation with synthetic data; not financial advice.</p>`;
 }
 
 // ---------- init ----------
