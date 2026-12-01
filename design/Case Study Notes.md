@@ -1,0 +1,57 @@
+# Case Study Notes
+
+Running notes for /work/agentic-trading. Each entry: the decision, the options, why, and the evidence. These are facts only; the polishing happens in Phase 6.
+
+Framing: independent redesign of an open-source ADK/A2A sample. Simulation with synthetic data; not financial advice. No returns or P&L claims. No user research yet: findings come from heuristic review, measurement and code reading, until the Phase 4 usability sessions (notes from Moncef only).
+
+---
+
+## 2026-11-30 · The problem, in one run
+- **What:** default settings, a price rising 100 → 130, zero trades. Both BUY signals were rejected by the $10,000 trade size cap (100 × $104.69, 100 × $115.64). The portfolio chart is a flat line with axes reading "99.9995k" and "−0.5 shares", and nothing on screen connects the two.
+- **Evidence:** `screenshots/before/BeforeResults1440.png`, `BeforeResultsLog.txt`, audit problem #3.
+- **Use:** the opening "before" image.
+
+## 2026-11-30 · An outage looked like a risk decision
+- **What:** with RiskGuard stopped, the run said "Simulation completed successfully" and drew the outages as red "Rejected" markers.
+- **Decision:** a distinct state (◇ "No risk review"), its own colour and label, and the run status "Completed with errors".
+- **Why:** principle 3, a failure is never a decision. Failing closed is right; *presenting* it as a rule decision is what misleads.
+- **Evidence:** `BeforeRiskGuardDown1440.png`.
+
+## 2026-11-30 · Front end: stay in FastAPI
+- **Options:** (a) Jinja + Plotly + one plain-JS module, no build step; (b) a separate SPA.
+- **Chose (a).** It stays a drop-in for the sample, has no toolchain, and `POST /run_simulation` keeps working.
+
+## 2026-11-30 · Decision data: optional fields, not string parsing
+- **Options:** (A) parse rule names out of reason strings; (B) additive optional fields (`rule`/`limit`/`actual`, `signal`/`short_sma`/`long_sma`).
+- **Chose (B):** explicit, tested, backward-compatible, with strategy and risk logic unchanged.
+
+## 2026-12-01 · Seed for reproducibility
+- **Decision:** optional seed, price generator only, shown on every result. Unseeded behaviour is unchanged for existing tests. Commit `8c59631`.
+- **Why:** J5 ("tune one rule, see its effect") is impossible without replaying the same market.
+- **Side effect worth telling:** seed 1234 over 1,000 days reproduces the blocked-SELL bug in the full app (day 177).
+
+## 2026-12-01 · Performance: root cause, not a spinner
+- **Hypothesis tested and rejected:** "the full price history is re-sent each step". The history is a fixed window of `long_sma + 20`.
+- **Actual cause:** ADK's `InMemorySessionService.get_session` deep-copies the whole session twice a day, and the session grows every day. That accounted for 12.75 s of AlphaBot's 14.2 s in a 400-day profile.
+- **Fix:** load at most 20 recent session events, since AlphaBot reads only session state. Commit `30afa18`.
+- **Proof:**
+  - an equivalence test: full history vs window, 300 seeded days, identical outcomes and trades;
+  - byte-identical decision logs end to end at 100, 500 and 1,000 days.
+- **Result:**
+
+| Days | Before | After |
+|---|---|---|
+| 100 | 0.73 s | 0.46 s |
+| 500 | 12.75 s | 2.24 s |
+| 1,000 | 55.67 s | 4.62 s (12×) |
+
+  Method: medians of 3, local, M4 Pro. Details in `Audit Evidence/Performance Benchmark.md`.
+
+## 2026-12-01 · Decision state model as the shared vocabulary
+- **What:** 10 day states and 8 run states, each with a glyph, colour token, trigger and copy. They drive the timeline, filters, markers and tests.
+- **Why:** the old UI had three: approved, rejected, and an undifferentiated "no trade" for 96% of days.
+- **Evidence:** `Decision State Model.md`.
+
+## 2026-12-01 · Demo architecture on Vercel
+- **Finding:** AlphaBot's per-run state lives in process memory across ~hundreds of requests. Splitting it into serverless services would silently change decisions.
+- **Proposal:** one function, with the agents mounted in-process and the A2A messages unchanged. Locally it's still three services. See `Vercel Demo Plan.md`. Pending approval.

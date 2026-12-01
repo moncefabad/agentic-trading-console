@@ -51,3 +51,12 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - npm: `~/.npm` has root-owned files, so tools were installed with an isolated cache in the scratchpad. No sudo was used. (You may want to run `sudo chown -R 501:20 ~/.npm` yourself.)
 - Deliverables: `Trading Sim Audit.md`, `Upstream Issue Drafts.md`, `Audit Evidence/`.
 - Waiting on the Phase 1 checkpoint.
+
+## 2026-12-01 — Phase 1 decisions, fork, performance, Phase 2
+- Fork created (approved): github.com/mahmouddakhisi/agentic-trading-redesign (public). Remotes: `origin` = fork, `upstream` = original with pushes disabled. README attribution note, CHANGES.md, and a redesign CI workflow (standard runners). CI passed on `b0c5708`.
+- Seed (`8c59631`): optional, price generator only, shown with results. 7 new tests.
+- Performance (`30afa18`): the root cause is ADK session deep-copy (not price history). Bounded the session event window to 20. 1,000 days: 55.67 s → 4.62 s. Equivalence test plus byte-identical logs. Evidence in `Audit Evidence/Performance Benchmark.md`.
+- Phase 2 docs: `Define.md`, `Decision State Model.md`, `Microcopy.md`, `Vercel Demo Plan.md`, `Case Study Notes.md`.
+- Vercel: the CLI reports the team on **Hobby**, not paid; flagged for Moncef. Recommending the single-function demo (AlphaBot state is in memory across requests).
+- Open decision D1: explicit `review: "unavailable"` field (recommended) vs reason-prefix matching.
+- Services stopped when not in use.
