@@ -55,3 +55,11 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 ## 2026-12-01 · Demo architecture on Vercel
 - **Finding:** AlphaBot's per-run state lives in process memory across ~hundreds of requests. Splitting it into serverless services would silently change decisions.
 - **Proposal:** one function, with the agents mounted in-process and the A2A messages unchanged. Locally it's still three services. See `Vercel Demo Plan.md`. Pending approval.
+
+## 2026-12-01 · Results layout: two options (low-fi)
+- **A, timeline beside the chart:** row ↔ marker sync; trade detail swaps into the same panel; tabs at 390px.
+- **B, timeline as a full-width table below the chart:** TradingView-style; detail opens as a drawer.
+- **Recommendation: A.** The core job is "why did or didn't it trade". A keeps the reason next to the price action. B's strengths (wide table, CSV) become "View as table" / "Export" inside A.
+- **Shared in both:** setup with the pre-run check above Run; the trade detail panel (Signal → Proposal → Risk review with rule rows → Execution → Current / Change / Post-trade).
+- **Evidence:** Figma file "Agentic Trading Redesign", page "Wireframes (low-fi)". Exports in `screenshots/wireframes/`.
+- **Pending:** Moncef's pick.

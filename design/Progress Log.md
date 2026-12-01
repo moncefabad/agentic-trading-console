@@ -60,3 +60,16 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - Vercel: the CLI reports the team on **Hobby**, not paid; flagged for Moncef. Recommending the single-function demo (AlphaBot state is in memory across requests).
 - Open decision D1: explicit `review: "unavailable"` field (recommended) vs reason-prefix matching.
 - Services stopped when not in use.
+
+## 2026-12-01 — Phase 3: low-fi wireframes
+- Figma file "Agentic Trading Redesign" in the M&M team (Pro): https://www.figma.com/design/AExcXD3CzPAlTsGkbr0CMR
+- Pages: Cover, Audit evidence, Wireframes (low-fi), Foundations, Components, Screens 1440, Screens 390, Prototype. Only Wireframes is filled so far.
+- Local wireframe components: top bar (desktop and narrow), run status bar, stats strip, filter chips, timeline row (text properties), settings summary, settings panel with pre-run warning, trade detail panel.
+- Frames:
+  - S0 setup (shared);
+  - A1 streaming and A2 trade detail (Option A, side timeline);
+  - B1 results and B2 drawer (Option B, table below);
+  - A and B at 390px;
+  - a recommendation card (A).
+- Exports: `design/screenshots/wireframes/`.
+- Waiting on the wireframe checkpoint.
