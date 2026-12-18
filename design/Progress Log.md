@@ -162,3 +162,6 @@ Independent redesign of an open-source ADK/A2A sample (kweinmeister/agentic-trad
 - About credits now include "Not affiliated with Google." (About only; not in the footer or the case study body).
 - Figma: 17 text layers changed so the file reads as a personal project (cover, audit-evidence title "the first version (before)", top-bar subtitle "A personal project · Google ADK + A2A" across 26 instances, footers, inspector caption, Foundations note, 390 menu repo name). No layer names the original repo or author. Sharing and the file name can't be changed through the API; Moncef sets "Anyone with the link · can view prototypes" and renames the file to "Agentic Trading Simulator".
 - Case study and README link the prototype; the usability section is hidden (flag in the content file) until the session notes arrive.
+
+## 2026-12-18 — Upstream fix
+- Issue #175 closed as completed 2026-12-13 by upstream PR #181. Case study, notes and career kit updated. Demo intentionally keeps the original rule (reproducible with seed 1234).

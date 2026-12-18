@@ -108,8 +108,8 @@ Framing: independent redesign of an open-source ADK/A2A sample. Simulation with 
 ## 2026-12-01 · Bug reported upstream
 - **Issue:** https://github.com/kweinmeister/agentic-trading/issues/175, "Max position size rule rejects SELLs that close an existing position".
 - **Posted:** 2026-12-01, with Moncef's OK, text exactly as approved.
-- **Status:** open, no response yet. No follow-ups or comments without asking Moncef. Check the status again before quoting it anywhere.
-- **Case study wording:** "reported the issue to the ADK sample's maintainer".
+- **Status:** fixed upstream. Closed as completed 2026-12-13 by upstream PR #181 ("do not block risk-reducing SELLs with max_pos_size"). The demo keeps the original rule on purpose, so seed 1234 still reproduces it.
+- **Case study wording:** "reported the issue to the ADK sample's maintainer, who fixed it" (do not claim the fix; the maintainer wrote it).
 
 ## 2026-12-01 · Live, and measured in production
 - **Live demo:** https://agentic-trading-redesign.vercel.app. Every check passes (`Audit Evidence/Production Verification.md`).
