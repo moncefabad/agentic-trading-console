@@ -3,7 +3,7 @@ node_modules
 .git
 design
 tests
-*.png
+/agentic-trading-simulator.png
 __pycache__
 .pytest_cache
 .ruff_cache
