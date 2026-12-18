@@ -45,7 +45,7 @@ export function agentFlowHtml(records, { running = false } = {}) {
     `<b>${s.approved}</b> approved of <b>${reviewed}</b> reviewed`,
     s.unavailable ? `<b>${s.unavailable}</b> never reviewed (RiskGuard unavailable)` : "Every proposal was reviewed",
   ], s.rejected ? "rejected" : s.unavailable ? "problems" : "");
-  const sim = card("simulator", "Simulator", "Executes approved trades", s.executed, s.executed === 1 ? "trade" : "trades", [
+  const sim = card("simulator", "Simulator", "Executes trades", s.executed, s.executed === 1 ? "trade" : "trades", [
     `<b>${s.buys}</b> bought · <b>${s.sells}</b> sold`,
     s.notExecuted ? `<b>${s.notExecuted}</b> approved but not executed` : "Every approved trade executed",
   ], s.executed ? "trades" : "");
