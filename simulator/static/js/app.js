@@ -532,8 +532,8 @@ function renderDetail(focusTitle = false) {
       <div class="json-head"><h3 class="t-heading">Day ${r.day} record</h3><button class="btn btn-ghost" type="button" data-copy="record">Copy JSON</button></div>
       <pre class="json" tabindex="0" aria-label="Day record JSON">${jsonHtml(r)}</pre></div></details>`;
   side.innerHTML = `<div class="panel detail" role="region" aria-labelledby="detail-title">
-    <div class="detail-bar"><button class="btn btn-ghost" type="button" id="detail-back">${icon("back", "", 16)}Decisions</button><span class="spacer"></span>
-      <button class="btn btn-ghost" type="button" id="detail-prev" aria-label="Previous decision" ${i <= 0 ? "disabled" : ""}>${icon("prev", "", 16)}Prev</button><button class="btn btn-ghost" type="button" id="detail-next" aria-label="Next decision" ${i < 0 || i >= dd.length - 1 ? "disabled" : ""}>Next${icon("next", "", 16)}</button></div>
+    <div class="detail-bar"><button class="btn btn-ghost" type="button" id="detail-back" aria-label="Back to decisions">${icon("back", "", 16)}<span class="lbl">Decisions</span></button><span class="spacer"></span>
+      <button class="btn btn-ghost" type="button" id="detail-prev" aria-label="Previous decision" ${i <= 0 ? "disabled" : ""}>${icon("prev", "", 16)}<span class="lbl">Prev</span></button><button class="btn btn-ghost" type="button" id="detail-next" aria-label="Next decision" ${i < 0 || i >= dd.length - 1 ? "disabled" : ""}><span class="lbl">Next</span>${icon("next", "", 16)}</button></div>
     <div class="detail-head"><h2 class="t-title" id="detail-title" tabindex="-1">${h(title)}</h2>${badgeFor(r)}</div>
     <ol class="trace" aria-label="Decision trace">${trace}</ol>
     ${tech}

@@ -21,7 +21,4 @@ const BODY = {
 
 export const icon = (name, cls = "agent-ico", size = 20) => wrap(BODY[name] || "", cls, size);
 
-export const BRAND_MARK =
-  '<svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="26" height="26" rx="8" fill="currentColor"/><g stroke="var(--bg-surface)" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 18.5 L14 9.5 L19.5 18.5"/></g><circle cx="8.5" cy="18.5" r="2.4" fill="var(--bg-surface)"/><circle cx="14" cy="9.5" r="2.4" fill="var(--bg-surface)"/><circle cx="19.5" cy="18.5" r="2.4" fill="var(--bg-surface)"/></svg>';
-
 export const AGENT_NAME = { alphabot: "AlphaBot", riskguard: "RiskGuard", simulator: "Simulator" };

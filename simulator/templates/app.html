@@ -33,14 +33,23 @@
     <link rel="stylesheet" href="/static/css/fonts.css" />
     <link rel="stylesheet" href="/static/css/tokens.css" />
     <link rel="stylesheet" href="/static/css/app.css" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.5 L14 13 H2 Z' fill='%231F5FBF'/%3E%3C/svg%3E" />
+    <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/static/img/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Agentic Trading Simulator" />
+    <meta property="og:description" content="See why every agent decision happened: the signal, the risk rule and the numbers. Rule-based agents, synthetic data." />
+    <meta property="og:image" content="https://agentic-trading-console.vercel.app/static/img/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script type="module" src="/static/js/app.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to results</a>
     <header class="topbar">
       <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="26" height="26" rx="8" fill="currentColor"/><path d="M8.5 18.5 L14 9.5 L19.5 18.5" fill="none" stroke="var(--bg-surface)" stroke-width="1.6" stroke-linecap="round"/><circle cx="8.5" cy="18.5" r="2.4" fill="var(--bg-surface)"/><circle cx="14" cy="9.5" r="2.4" fill="var(--bg-surface)"/><circle cx="19.5" cy="18.5" r="2.4" fill="var(--bg-surface)"/></svg>
+        <svg class="brand-mark" viewBox="0 0 298 314" fill="none" aria-hidden="true" focusable="false"><path d="M0 161 H44 C117 161 101 56 201 56 M44 161 C117 161 101 265 245 265" stroke="currentColor" stroke-width="44" stroke-linejoin="round"/><rect x="198" width="100" height="107" rx="25" fill="currentColor"/><circle cx="245" cy="265" r="49" fill="currentColor"/></svg>
         <div class="brand-text">
           <h1 class="brand-name">Agentic Trading Simulator</h1>
           <span class="brand-sub">See why every agent decision happened</span>
@@ -174,6 +183,7 @@
     <footer class="site-footer">Simulation with synthetic data; not financial advice. <button class="link-btn" type="button" data-open="about-dialog">About this project</button></footer>
 
     <dialog id="about-dialog" aria-labelledby="about-title">
+      <svg class="about-mark" viewBox="0 0 298 314" fill="none" aria-hidden="true" focusable="false"><path d="M0 161 H44 C117 161 101 56 201 56 M44 161 C117 161 101 265 245 265" stroke="currentColor" stroke-width="44" stroke-linejoin="round"/><rect x="198" width="100" height="107" rx="25" fill="currentColor"/><circle cx="245" cy="265" r="49" fill="currentColor"/></svg>
       <h2 class="t-title" id="about-title">About this project</h2>
       <p>I swing trade and invest. The hard part of letting a strategy act on its own isn't the signal, it's trust. Why did it trade? Why didn't it? Was a "no" a risk decision, or something breaking? Agent tooling is racing ahead on autonomy and lagging on explainability, so I built this console to see what an agent trading tool looks like when every decision can be understood in a few seconds.</p>
       <p>Two agents built on Google's Agent Development Kit (ADK) talk over the agent-to-agent (A2A) protocol. AlphaBot proposes trades from a moving-average crossover. RiskGuard approves or blocks each proposal with rule-based risk checks. The simulator runs a synthetic market from a reproducible seed and executes approved trades. The console shows every step: signal, proposal, risk review, execution and portfolio effect.</p>
