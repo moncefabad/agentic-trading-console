@@ -61,3 +61,21 @@ test("sparkline handles one day and no days", () => {
   assert.equal(sparkSvg([], 100000), "");
   assert.match(sparkSvg([records[2]], 100000), /<svg/);
 });
+
+import { involvement } from "../../simulator/static/js/agents.js";
+
+test("involvement reads the record: who actually took part in the day", () => {
+  assert.deepEqual(involvement(records[1]), { alphabot: "ok", riskguard: null, simulator: null, hop1: false, hop2: false }); // no signal day
+  assert.deepEqual(involvement(records[2]), { alphabot: "ok", riskguard: "ok", simulator: "ok", hop1: true, hop2: true }); // bought
+  assert.deepEqual(involvement(records[4]), { alphabot: "ok", riskguard: "blocked", simulator: null, hop1: true, hop2: false }); // rejected
+  assert.deepEqual(involvement(records[5]), { alphabot: "ok", riskguard: "down", simulator: null, hop1: true, hop2: false }); // outage
+  assert.equal(involvement(records[7]).alphabot, "down");
+  assert.equal(involvement(null), null);
+});
+
+test("agent counts are buttons that point at real filters", () => {
+  const html = agentFlowHtml(records);
+  for (const key of ["fired", "proposed", "approved", "rejected", "trades", "problems"]) assert.match(html, new RegExp(`data-filter-to="${key}"`), key);
+  assert.match(html, /data-filter-to="rule:max_position_size"/);
+  assert.doesNotMatch(html, /<button[^>]*>[^<]*<button/); // no nested buttons
+});

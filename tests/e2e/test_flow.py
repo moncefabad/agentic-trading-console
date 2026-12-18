@@ -76,7 +76,7 @@ def run_and_wait(page, days: int, seed: int) -> None:
 def test_prototype_flow(page) -> None:
     """Setup → warning → fix → run → results → click ✕ → see the rule → back → Rejected only."""
     expect = sync_api.expect
-    expect(page.locator("#prerun")).to_contain_text("Most BUYs will be rejected")
+    expect(page.locator("#prerun")).to_contain_text("BUYs above $100.00 will be rejected")
     expect(page.locator("#prerun")).to_contain_text("66 × $151.50 = $9,999")
     page.get_by_role("button", name="Set quantity to 66").click()
     expect(page.locator("#prerun")).to_contain_text("Quantity set to 66")
@@ -280,3 +280,125 @@ def test_brand_assets_are_served_and_linked(page, base_url) -> None:
     assert len(hrefs) == 4, hrefs
     for path in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "logo-dark.svg", "logo-white.svg", "logo-full-dark.svg", "logo-full-white.svg"):
         assert httpx.get(f"{base_url}/static/img/{path}").status_code == 200, path
+
+
+def test_progress_bar_matches_the_day_count(browser, base_url) -> None:
+    """The run bar's fill is days done / days total, read in the same frame as its label (it once looked about a third too short)."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = ctx.new_page()
+    pg.goto(base_url + "/")
+    pg.fill("#sim_days", "500")
+    pg.fill("#sim_seed", "1234")
+    pg.click("#run-btn")
+    pg.wait_for_function("() => window.__sim && window.__sim.records.length > 100")
+    pg.locator("#bottom-nav").get_by_role("button", name="Chart").click()
+    for _ in range(5):
+        sample = pg.evaluate(
+            """() => {
+              const strip = document.querySelector('#run-strip');
+              if (strip.hidden) return null;
+              const m = strip.querySelector('.status-title').textContent.match(/day (\\d+) of (\\d+)/);
+              const bar = strip.querySelector('.progress');
+              return m && { n: +m[1], N: +m[2], width: parseFloat(bar.firstElementChild.style.width), now: +bar.getAttribute('aria-valuenow'), shown: strip.querySelector('.strip-pct').textContent };
+            }"""
+        )
+        if sample:
+            assert abs(sample["width"] - 100 * sample["n"] / sample["N"]) < 0.01, sample
+            assert sample["now"] == sample["n"], sample
+            assert sample["shown"] == f"{round(100 * sample['n'] / sample['N'])}%", sample
+        pg.wait_for_timeout(150)
+    ctx.close()
+
+
+def test_live_agents_reflect_the_latest_day(page) -> None:
+    """While running, only the agents that took part in the latest completed day are lit, and the caption says which day."""
+    expect = sync_api.expect
+    page.fill("#sim_days", "500")
+    page.fill("#sim_seed", "1234")
+    page.click("#run-btn")
+    expect(page.locator("#agents .agent-flow.is-live")).to_be_visible(timeout=15_000)
+    seen = set()
+    for _ in range(12):
+        s = page.evaluate(
+            """() => {
+              const cap = document.querySelector('#agents .agent-caption');
+              const m = cap && cap.textContent.match(/Day (\\d+)/);
+              if (!m) return null;
+              const r = window.__sim.records.find(x => x.day === +m[1]);
+              const lit = a => document.querySelector(`#agents .agent-card[data-agent="${a}"]`).dataset.active === 'true';
+              return { day: r.day, hasProposal: !!r.proposal, executed: !!r.executed, alphabot: lit('alphabot'), riskguard: lit('riskguard'), simulator: lit('simulator') };
+            }"""
+        )
+        if s:
+            assert s["alphabot"] is True
+            assert s["riskguard"] == s["hasProposal"], s
+            assert s["simulator"] == s["executed"], s
+            seen.add((s["hasProposal"], s["executed"]))
+        page.wait_for_timeout(120)
+    page.wait_for_function("() => window.__sim.summary")
+    expect(page.locator("#agents .agent-flow.is-live")).to_have_count(0)
+    anim = page.evaluate("getComputedStyle(document.querySelector('.agent-link')).animationName")
+    assert anim in ("none", ""), anim
+
+
+def test_agent_counts_filter_decisions_and_dim_the_chart(page) -> None:
+    expect = sync_api.expect
+    run_and_wait(page, 500, 1234)
+    page.locator('#agents [data-agent="alphabot"] .agent-big').click()
+    expect(page.locator("#timeline .row")).to_have_count(22)
+    page.locator('#agents [data-filter-to="proposed"]').first.click()
+    expect(page.locator("#timeline .row")).to_have_count(16)
+    page.locator('#agents [data-filter-to="rule:max_position_size"]').click()
+    expect(page.locator("#timeline .row")).to_have_count(7)
+    expect(page.locator("#timeline-title")).to_be_visible()
+    # Markers outside the filter fade; matching ones stay solid.
+    op = page.evaluate(
+        "(() => { const gd = document.getElementById('price-plot'); const get = n => gd.data.find(t => t.name === n).marker.opacity; return { rejected: get('Rejected'), bought: get('Bought') }; })()"
+    )
+    assert all(v == 1 for v in op["rejected"]), op
+    assert all(v < 0.3 for v in op["bought"]), op
+    page.get_by_role("button", name="Clear filter").click()
+    op = page.evaluate("(() => { const gd = document.getElementById('price-plot'); return gd.data.find(t => t.name === 'Bought').marker.opacity; })()")
+    assert op == 1, op
+
+
+def test_selected_decision_lights_its_agents_and_header_stays(page) -> None:
+    expect = sync_api.expect
+    run_and_wait(page, 500, 1234)
+    page.get_by_role("button", name="Rejected, 7 days").click()
+    page.locator("#timeline .row").first.click()
+    expect(page.locator('#agents [data-agent="riskguard"]')).to_have_attribute("data-tone", "blocked")
+    expect(page.locator('#agents [data-agent="simulator"]')).not_to_have_attribute("data-active", "true")
+    expect(page.locator("#agents .agent-caption")).to_contain_text("Selected")
+    # The title and status stay in view while the technical details scroll.
+    page.locator("#tech summary").click()
+    page.evaluate("document.querySelector('#side .detail').scrollTo(0, 99999)")
+    page.wait_for_timeout(200)
+    top = page.evaluate("(() => { const p = document.querySelector('#side .detail').getBoundingClientRect(); const t = document.querySelector('#detail-title').getBoundingClientRect(); const b = document.querySelector('#side .badge').getBoundingClientRect(); return [t.top - p.top, t.bottom - p.top, b.bottom - p.top, p.height]; })()")
+    assert 0 <= top[0] < 120 and top[2] < 160, top
+    expect(page.locator("#detail-title")).to_be_in_viewport()
+    # From the risk step, jump to every decision blocked by the same rule.
+    page.evaluate("document.querySelector('#side .detail').scrollTo(0, 0)")
+    page.get_by_role("button", name="Show all 7 blocked by Max trade size").click()
+    expect(page.locator("#timeline .row")).to_have_count(7)
+
+
+def test_warmup_uses_a_static_icon_and_sparkline_has_a_legend(page) -> None:
+    expect = sync_api.expect
+    run_and_wait(page, 200, 1234)
+    group = page.locator('.group-row').first
+    expect(group).to_contain_text("Warming up")
+    icon = page.evaluate("(() => { const s = document.querySelector('.group-row svg.glyph'); return s && { dashed: !!s.querySelector('[stroke-dasharray]'), circle: !!s.querySelector('circle'), anim: getComputedStyle(s).animationName }; })()")
+    assert icon == {"dashed": False, "circle": False, "anim": "none"}, icon
+    expect(page.locator(".spark-legend")).to_contain_text("Shaded: holding shares")
+    expect(page.locator(".spark-legend")).to_contain_text("Dashed: starting value $100,000")
+
+
+def test_monospace_is_reserved_for_technical_content(page) -> None:
+    run_and_wait(page, 500, 1234)
+    mono = "(sel) => getComputedStyle(document.querySelector(sel)).fontFamily.includes('Plex')"
+    ordinary = {sel: page.evaluate(mono, sel) for sel in (".hero-value", ".row .day", ".row .meta", ".chip .n", "#sim_days", ".status-detail", ".agent-link span", ".delta-chip")}
+    assert not any(ordinary.values()), ordinary
+    page.locator("#timeline .row[data-state='rejected']").first.click()
+    technical = {sel: page.evaluate(mono, sel) for sel in ("#sec-2 ~ .fig-s, .trace-card .fig-s", ".json", ".rule .rule-values")}
+    assert all(technical.values()), technical

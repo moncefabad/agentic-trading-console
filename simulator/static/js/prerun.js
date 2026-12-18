@@ -83,7 +83,7 @@ export function prerunChecks(values) {
       }
       out.push({
         kind: fromStart ? "cap_start" : "cap_later",
-        title: fromStart ? "Most BUYs will be rejected" : `BUYs above ${money(t, true)} will be rejected`,
+        title: `BUYs above ${money(t, true)} will be rejected`,
         body: fromStart
           ? `With ${qty} shares and a ${money(cap)} cap, any BUY above ${money(t, true)} is over the cap. The price starts at ${money(start, true)}.`
           : `With ${qty} shares and a ${money(cap)} cap, any BUY above ${money(t, true)} is over the cap. That's ${((t / start - 1) * 100).toFixed(1)}% above the ${money(start, true)} starting price.`,
@@ -100,7 +100,7 @@ export function prerunChecks(values) {
     const q = Math.floor(cash / start);
     out.push({
       kind: "cash",
-      title: "Every BUY will be rejected for cash",
+      title: `BUYs above ${money(cash / qty, true)} will be rejected for lack of cash`,
       body: `One trade costs ${money(qty * start)} at the starting price, more than the ${money(cash)} starting cash.`,
       fixes: q >= 1 ? [{ label: `Set quantity to ${q}`, field: "alphabot_trade_qty", value: q, applied: { title: `Quantity set to ${q}`, body: `${q} × ${money(start, true)} = ${money(q * start)}, within starting cash.` } }] : [],
       maths: q >= 1 ? `Set quantity to ${q}: ${q} × ${money(start, true)} = ${money(q * start)}, within starting cash.` : "",

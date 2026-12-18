@@ -33,7 +33,7 @@ function baseLayout(total, yTitle, width = 900) {
     margin: { l: 56, r: 30, t: 8, b: 36 },
     paper_bgcolor: css("--bg-surface"),
     plot_bgcolor: css("--bg-plot"),
-    font: { family: css("--font-figures"), size: 12, color: muted },
+    font: { family: css("--font-ui"), size: 12, color: muted },
     showlegend: false,
     hovermode: "closest",
     hoverlabel: { bgcolor: css("--bg-surface"), bordercolor: css("--border-strong"), font: { color: css("--text-primary"), family: css("--font-ui"), size: 12 } },
@@ -58,7 +58,7 @@ function crosshair(day) {
 }
 
 // Price chart: price, both SMAs, size cap line, one trace per decision state, halo for legibility.
-export async function renderPrice(el, { records, params, total, selected }, onPick) {
+export async function renderPrice(el, { records, params, total, selected, dim = null }, onPick, onHover = null) {
   const Plotly = await loadPlotly();
   const days = records.map((r) => r.day);
   const cap = params.riskguard_max_pos_size / params.alphabot_trade_qty;
@@ -77,7 +77,7 @@ export async function renderPrice(el, { records, params, total, selected }, onPi
       x: pts.map((r) => r.day), y: pts.map((r) => r.price), type: "scatter", mode: "markers", name: LEGEND_LABEL[state],
       customdata: pts.map((r) => r.day), text: pts.map((r) => `${r.title}`),
       hovertemplate: `Day %{x} · %{text}<extra></extra>`,
-      marker: { symbol: m.symbol, size: m.size, color: css(m.color), line: { color: m.open ? css(m.color) : css("--bg-plot"), width: m.open ? 2 : 1 } },
+      marker: { symbol: m.symbol, size: m.size, color: css(m.color), opacity: dim ? pts.map((r) => (dim(r) ? 1 : 0.18)) : 1, line: { color: m.open ? css(m.color) : css("--bg-plot"), width: m.open ? 2 : 1 } },
     });
   }
   const layout = baseLayout(total, "", el.clientWidth);
@@ -97,6 +97,10 @@ export async function renderPrice(el, { records, params, total, selected }, onPi
   if (el.offsetParent !== null) Plotly.Plots.resize(el);
   if (!el.dataset.bound) {
     el.on("plotly_click", (ev) => { const p = ev.points && ev.points[0]; if (p && p.customdata) onPick(Number(p.customdata), p.data.mode === "markers"); });
+    if (onHover) {
+      el.on("plotly_hover", (ev) => { const p = ev.points && ev.points[0]; if (p && p.customdata && p.data.mode === "markers") onHover(Number(p.customdata)); });
+      el.on("plotly_unhover", () => onHover(null));
+    }
     el.dataset.bound = "1";
   }
 }

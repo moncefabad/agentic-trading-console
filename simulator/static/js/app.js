@@ -2,7 +2,7 @@
 // Every day ends in one state from the decision state model (design/Decision State Model.md).
 import { escapeHtml as h, money, num, pct, signedMoney } from "./format.js";
 import { capFix, prerunChecks, qtyFix, validate } from "./prerun.js";
-import { FILTERS, PROBLEMS, QUIET, RULE_NAMES, RULE_ORDER, glyph, labelFor, LEGEND_LABEL, MARKERS } from "./states.js";
+import { FILTERS, getFilter, PROBLEMS, QUIET, RULE_NAMES, RULE_ORDER, glyph, labelFor, LEGEND_LABEL, MARKERS } from "./states.js";
 import { renderPrice, renderValue } from "./charts.js";
 import { agentFlowHtml, outcomeHtml } from "./agents.js";
 import { icon } from "./icons.js";
@@ -89,7 +89,7 @@ function renderValidation() {
     summary.innerHTML = `<p class="t-strong">${plural(nErr, "setting")} ${nErr === 1 ? "needs" : "need"} fixing before you can run</p>${Object.entries(errors).map(([k, m]) => `<p class="t-caption"><a href="#${k}">${h(m)}</a></p>`).join("")}`;
   } else { summary.hidden = true; summary.innerHTML = ""; }
   if (!S.running && !S.summary) {
-    if (pre.cards.length) setStatus({ state: "check", title: `Check before running: ${pre.cards[0].title.charAt(0).toLowerCase()}${pre.cards[0].title.slice(1)}.`, detail: pre.cards[0].body + " See the fixes above Run." });
+    if (pre.cards.length) setStatus({ state: "check", title: pre.cards[0].title, detail: pre.cards[0].body });
     else setStatus({ state: "ready", title: nErr ? `${plural(nErr, "setting")} ${nErr === 1 ? "needs" : "need"} fixing before you can run.` : "Ready.", detail: "Runs use synthetic prices, not market data." });
   }
   return { values, errors };
@@ -181,24 +181,38 @@ function renderSummaryBar() {
   const p = S.params;
   if (!p) { bar.hidden = true; return; }
   bar.hidden = false;
-  const text = `SMA ${p.alphabot_short_sma} / ${p.alphabot_long_sma} · ${p.alphabot_trade_qty} shares · cap ${money(p.riskguard_max_pos_size)} · max ${p.riskguard_max_concentration}% · ${p.sim_days} days · seed ${p.sim_seed}`;
+  const summaryHtml = `SMA ${p.alphabot_short_sma} / ${p.alphabot_long_sma} · ${p.alphabot_trade_qty} shares · cap ${h(money(p.riskguard_max_pos_size))} · max ${p.riskguard_max_concentration}% · ${p.sim_days} days · seed <code class="mono">${h(p.sim_seed)}</code>`;
   bar.innerHTML = S.running
-    ? `<span class="fig-s">${h(text)}</span><span class="t-caption muted">Settings are locked while running</span><button class="btn btn-secondary" type="button" disabled>Edit settings</button>`
-    : `<span class="fig-s">${h(text)}</span><button class="btn btn-secondary" type="button" id="edit-btn">Edit settings</button><button class="btn btn-primary" type="button" data-rerun>Run again (same seed)</button>`;
+    ? `<span class="summary-text">${summaryHtml}</span><span class="t-caption muted">Settings are locked while running</span><button class="btn btn-secondary" type="button" disabled>Edit settings</button>`
+    : `<span class="summary-text">${summaryHtml}</span><button class="btn btn-secondary" type="button" id="edit-btn">Edit settings</button><button class="btn btn-primary" type="button" data-rerun>Run again (same seed)</button>`;
+}
+function agentFocus() {
+  if (S.running) { const r = S.records[S.records.length - 1]; return r ? { focus: r, caption: `Latest completed day · <b>Day ${r.day}</b> · ${h(r.title)}` } : { focus: null, caption: "" }; }
+  const r = S.selected !== null ? S.records.find((x) => x.day === S.selected) : null;
+  return r ? { focus: r, caption: `Selected · <b>Day ${r.day}</b> · ${h(r.title)} <button type="button" class="link-btn" data-open-day="${r.day}">Open decision</button>` } : { focus: null, caption: "" };
 }
 function renderOutcome() {
   const body = $("#outcome-body"); const agents = $("#agents");
-  if (!S.params || !S.records.length) { body.hidden = true; agents.hidden = !S.params; if (S.params) agents.innerHTML = agentFlowHtml([], { running: S.running }); return; }
-  body.hidden = false; agents.hidden = false;
+  if (!S.params) { body.hidden = true; agents.hidden = true; return; }
+  const { focus, caption } = agentFocus();
+  agents.hidden = false;
+  agents.innerHTML = agentFlowHtml(S.records, { running: S.running, focus, caption });
+  if (!S.records.length) { body.hidden = true; return; }
+  body.hidden = false;
   body.innerHTML = outcomeHtml(S.records, S.params, { running: S.running });
-  agents.innerHTML = agentFlowHtml(S.records, { running: S.running });
 }
 function renderRunStrip() {
   const el = $("#run-strip");
   if (!S.running || !S.params) { el.hidden = true; el.innerHTML = ""; return; }
   const n = S.records.length; const N = S.params.sim_days;
+  const pctNow = Math.min(100, (100 * n) / N);
   el.hidden = false;
-  el.innerHTML = `<span class="status-title">${n ? `Running · day ${n} of ${N}` : "Connecting to AlphaBot…"}</span><div class="progress" aria-hidden="true"><span style="width:${(100 * n) / N}%"></span></div><button class="btn btn-secondary js-cancel" type="button">Cancel</button>`;
+  if (!$(".progress", el)) el.innerHTML = '<span class="status-title"></span><div class="progress" role="progressbar" aria-label="Run progress" aria-valuemin="0"><span></span></div><span class="strip-pct tnum"></span><button class="btn btn-secondary js-cancel" type="button">Cancel</button>';
+  $(".status-title", el).textContent = n ? `Running · day ${n} of ${N}` : "Connecting to AlphaBot…";
+  const bar = $(".progress", el);
+  bar.setAttribute("aria-valuemax", String(N)); bar.setAttribute("aria-valuenow", String(n));
+  $("span", bar).style.width = `${pctNow}%`;
+  $(".strip-pct", el).textContent = `${Math.round(pctNow)}%`;
 }
 
 // ---------- charts ----------
@@ -243,12 +257,22 @@ async function renderCharts(force = false) {
   if (note) note.innerHTML = c.unavailable ? `<div class="note" role="note">${glyph("riskguard_unavailable").replace('class="glyph"', 'class="glyph g-unavailable"')}<p>These markers are not rejections. RiskGuard never saw ${plural(c.unavailable, "trade")}, and the simulator executed nothing for them. Rejected by RiskGuard: ${c.rejected}.</p></div>` : "";
   try {
     const onPick = (day) => { const r = S.records.find((x) => x.day === day); if (r && MARKERS[r.state]) openDetail(day); else selectDay(day); };
-    await renderPrice(priceEl, { records: S.records, params: S.params, total, selected: S.selected }, onPick);
+    const flt = getFilter(S.filter);
+    await renderPrice(priceEl, { records: S.records, params: S.params, total, selected: S.selected, dim: S.filter === "all" ? null : flt.test }, onPick, onChartHover);
     const valueEl = $("#value-plot");
     if (valueEl) await renderValue(valueEl, { records: S.records, total, selected: S.selected }, onPick);
   } catch (err) {
     priceEl.innerHTML = `<p class="muted" style="padding:var(--space-4)">${h(err.message)} The table view has the same data.</p>`;
   }
+}
+function onChartHover(day) {
+  $$("#timeline .row.is-hover").forEach((el) => el.classList.remove("is-hover"));
+  if (day === null) return;
+  const row = $(`#row-d${day}`);
+  if (!row) return;
+  row.classList.add("is-hover");
+  const list = $("#timeline");
+  if (list && (row.offsetTop < list.scrollTop || row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 2);
 }
 function scheduleCharts() {
   if (S.chartTimer) return;
@@ -276,11 +300,11 @@ function zeroTradesHtml() {
 }
 
 // ---------- timeline ----------
-function filterCount(key) { const f = FILTERS.find((x) => x.key === key); return S.records.filter((r) => f.test(r.state)).length; }
+function filterCount(key) { const f = getFilter(key); return S.records.filter((r) => f.test(r)).length; }
 function timelineItems() {
-  const f = FILTERS.find((x) => x.key === S.filter);
+  const f = getFilter(S.filter);
   const items = [];
-  if (S.filter !== "all") { for (const r of S.records) if (f.test(r.state)) items.push({ type: "row", key: `d${r.day}`, r }); return items; }
+  if (S.filter !== "all") { for (const r of S.records) if (f.test(r)) items.push({ type: "row", key: `d${r.day}`, r }); return items; }
   let group = null;
   for (const r of S.records) {
     if (QUIET.has(r.state)) {
@@ -310,7 +334,7 @@ function groupHtml(g) {
   const label = g.state === "warming_up" ? "Warming up" : "No signal";
   const visible = g.open ? `Days ${g.from}\u2013${g.to} \u00b7 ${label} \u00b7 hide ${n} days` : `Days ${g.from}\u2013${g.to} \u00b7 ${label} \u00b7 ${n} days${g.live ? " (so far)" : ""}`;
   const state = g.open ? "expanded. Enter hides them." : "collapsed. Enter shows them.";
-  return `<li role="option" class="group-row" data-key="${g.key}" data-group="${g.key}" aria-selected="false" tabindex="${S.active === g.key ? 0 : -1}"><span aria-hidden="true">${g.open ? "\u25be" : "\u25b8"}</span>${h(visible)}<span class="sr-only">, ${state}</span></li>`;
+  return `<li role="option" class="group-row" data-key="${g.key}" data-group="${g.key}" aria-selected="false" tabindex="${S.active === g.key ? 0 : -1}"><span aria-hidden="true">${g.open ? "\u25be" : "\u25b8"}</span>${g.state === "warming_up" ? glyph("warming_up").replace('class="glyph"', 'class="glyph g-quiet"') : ""}${h(visible)}<span class="sr-only">, ${state}</span></li>`;
 }
 function renderTimeline() {
   if (S.panel !== "timeline") return;
@@ -319,7 +343,7 @@ function renderTimeline() {
   const items = timelineItems();
   if (!S.active || !items.some((i) => i.key === S.active)) S.active = items.length ? items[S.running ? items.length - 1 : 0].key : null;
   const filtered = S.filter !== "all";
-  const fLabel = FILTERS.find((x) => x.key === S.filter).label;
+  const fLabel = getFilter(S.filter).label;
   const sub = filtered ? `${filterCount(S.filter)} of ${S.records.length} days · ${fLabel} only` : `${S.running ? `${S.records.length} of ${N}` : S.records.length} days · newest last`;
   const focused = side.contains(document.activeElement) ? document.activeElement : null;
   const restore = focused ? (focused.dataset.key ? `[data-key="${focused.dataset.key}"]` : focused.dataset.filter ? `[data-filter="${focused.dataset.filter}"]` : focused.id ? `#${focused.id}` : null) : null;
@@ -328,7 +352,7 @@ function renderTimeline() {
   const atBottom = prevList ? prevList.scrollHeight - prevList.scrollTop - prevList.clientHeight < 40 : true;
   side.innerHTML = `<div class="panel">
     <div class="panel-head"><div class="titles"><h2 class="t-title" id="timeline-title">Decisions</h2><p class="t-caption muted">${h(sub)}${filtered ? ' · <button class="btn btn-ghost" type="button" data-filter-to="all" style="min-height:0;padding:0 2px;font-size:12px">Clear filter</button>' : ""}</p></div><button class="btn btn-ghost" type="button" id="export-csv-side" ${S.running ? "disabled" : ""}>Export CSV</button></div>
-    <div class="filters" role="group" aria-label="Filter decisions">${FILTERS.map((f) => { const n = f.key === "all" ? S.records.length : filterCount(f.key); const empty = n === 0 && f.key !== "all"; return `<button type="button" class="chip" data-filter="${f.key}" aria-pressed="${S.filter === f.key}"${empty ? ' aria-disabled="true"' : ""} aria-label="${f.label}, ${n} ${n === 1 ? "day" : "days"}">${f.label} <span class="n">${n}</span></button>`; }).join("")}</div>
+    <div class="filters" role="group" aria-label="Filter decisions">${FILTERS.filter((f) => !f.hidden).map((f) => { const n = f.key === "all" ? S.records.length : filterCount(f.key); const empty = n === 0 && f.key !== "all"; return `<button type="button" class="chip" data-filter="${f.key}" aria-pressed="${S.filter === f.key}"${empty ? ' aria-disabled="true"' : ""} aria-label="${f.label}, ${n} ${n === 1 ? "day" : "days"}">${f.label} <span class="n">${n}</span></button>`; }).join("")}</div>
     <ul class="timeline" id="timeline" role="listbox" aria-labelledby="timeline-title">${items.length ? items.map((it) => (it.type === "group" ? groupHtml(it) : rowHtml(it.r))).join("") : `<li class="empty-filter">${S.records.length ? `No ${fLabel.toLowerCase()} days in this run.` : "Waiting for day 1…"}</li>`}</ul>
     <div class="panel-foot"><span>${S.running ? "Live: following the newest day" : "Select a row to move the chart crosshair. Enter opens details."}</span><button class="btn btn-ghost" type="button" data-view-to="table">View as table</button></div>
   </div>`;
@@ -355,17 +379,29 @@ function selectDay(day, { scroll = true } = {}) {
     if (scroll) { const el = $(`#row-d${day}`); if (el) el.scrollIntoView({ block: "nearest" }); }
   }
   if (S.view === "table") renderTable();
-  renderCharts();
+  renderCharts(); renderOutcome();
 }
 side.addEventListener("click", (e) => {
   const chip = e.target.closest("[data-filter]");
-  if (chip) { if (chip.getAttribute("aria-disabled") === "true") return; S.filter = chip.dataset.filter; S.active = null; renderTimeline(); return; }
+  if (chip) { if (chip.getAttribute("aria-disabled") === "true") return; S.filter = chip.dataset.filter; S.active = null; renderTimeline(); renderCharts(); return; }
   const group = e.target.closest("[data-group]");
   if (group) { const k = group.dataset.group; if (S.expanded.has(k)) S.expanded.delete(k); else S.expanded.add(k); S.active = k; renderTimeline(); focusItem(k); return; }
   const row = e.target.closest(".row");
   if (row) { openDetail(Number(row.dataset.day)); return; }
   if (e.target.closest("#export-csv-side")) exportCsv();
 });
+side.addEventListener("mouseover", (e) => {
+  const row = e.target.closest(".row");
+  const gd = $("#price-plot");
+  if (!row || !gd || !gd.data || !window.Plotly) return;
+  const r = S.records.find((x) => x.day === Number(row.dataset.day));
+  const name = r && MARKERS[r.state] ? LEGEND_LABEL[r.state] : null;
+  const ti = name ? gd.data.findIndex((t) => t.name === name) : -1;
+  if (ti < 0) return;
+  const pi = gd.data[ti].x.indexOf(r.day);
+  if (pi >= 0) { try { window.Plotly.Fx.hover(gd, [{ curveNumber: ti, pointNumber: pi }]); } catch { /* chart not ready */ } }
+});
+side.addEventListener("mouseout", (e) => { if (e.target.closest(".row") && window.Plotly && $("#price-plot") && $("#price-plot").data) { try { window.Plotly.Fx.unhover($("#price-plot")); } catch { /* chart not ready */ } } });
 side.addEventListener("keydown", (e) => {
   if (e.target.closest("#timeline")) {
     const keys = $$("#timeline [data-key]").map((el) => el.dataset.key);
@@ -504,6 +540,11 @@ function verdictLine(r) {
   if (r.state === "error") return "";
   return `<p class="verdict"><svg class="glyph g-executed" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Approved by RiskGuard</p>`;
 }
+function sameRuleLink(r) {
+  if (r.state !== "rejected" || !r.risk || !r.risk.rule) return "";
+  const n = S.records.filter((x) => x.state === "rejected" && x.risk && x.risk.rule === r.risk.rule).length;
+  return `<button type="button" class="btn btn-ghost btn-inline" data-filter-to="rule:${h(r.risk.rule)}">Show all ${n} blocked by ${h(RULE_NAMES[r.risk.rule] || r.risk.rule)}</button>`;
+}
 function renderDetail(focusTitle = false) {
   const r = S.records.find((x) => x.day === S.selected);
   if (!r) { S.panel = "timeline"; renderTimeline(); return; }
@@ -518,7 +559,7 @@ function renderDetail(focusTitle = false) {
   const trace = [
     step(1, "alphabot", "AlphaBot", "Signal", tone.signal, signalSection(r)),
     step(2, "alphabot", "AlphaBot", "Proposal", tone.proposal, proposalSection(r)),
-    step(3, "riskguard", "RiskGuard", "Risk review", tone.risk, verdictLine(r) + riskSection(r)),
+    step(3, "riskguard", "RiskGuard", "Risk review", tone.risk, verdictLine(r) + riskSection(r) + sameRuleLink(r)),
     step(4, "simulator", "Simulator", "Execution", tone.exec, executionSection(r)),
     step(5, "simulator", "Simulator", "Portfolio", tone.portfolio, portfolioTable(r)),
   ].join("");
@@ -532,9 +573,9 @@ function renderDetail(focusTitle = false) {
       <div class="json-head"><h3 class="t-heading">Day ${r.day} record</h3><button class="btn btn-ghost" type="button" data-copy="record">Copy JSON</button></div>
       <pre class="json" tabindex="0" aria-label="Day record JSON">${jsonHtml(r)}</pre></div></details>`;
   side.innerHTML = `<div class="panel detail" role="region" aria-labelledby="detail-title">
-    <div class="detail-bar"><button class="btn btn-ghost" type="button" id="detail-back" aria-label="Back to decisions">${icon("back", "", 16)}<span class="lbl">Decisions</span></button><span class="spacer"></span>
+    <div class="detail-sticky"><div class="detail-bar"><button class="btn btn-ghost" type="button" id="detail-back" aria-label="Back to decisions">${icon("back", "", 16)}<span class="lbl">Decisions</span></button><span class="spacer"></span>
       <button class="btn btn-ghost" type="button" id="detail-prev" aria-label="Previous decision" ${i <= 0 ? "disabled" : ""}>${icon("prev", "", 16)}<span class="lbl">Prev</span></button><button class="btn btn-ghost" type="button" id="detail-next" aria-label="Next decision" ${i < 0 || i >= dd.length - 1 ? "disabled" : ""}><span class="lbl">Next</span>${icon("next", "", 16)}</button></div>
-    <div class="detail-head"><h2 class="t-title" id="detail-title" tabindex="-1">${h(title)}</h2>${badgeFor(r)}</div>
+    <div class="detail-head"><h2 class="t-title" id="detail-title" tabindex="-1">${h(title)}</h2>${badgeFor(r)}</div></div>
     <ol class="trace" aria-label="Decision trace">${trace}</ol>
     ${tech}
     <div class="detail-foot"><button class="btn btn-secondary btn-block" type="button" id="show-on-chart">Show on chart</button></div>
@@ -544,7 +585,7 @@ function renderDetail(focusTitle = false) {
 function openDetail(day) {
   S.selected = day; S.active = `d${day}`; S.panel = "detail"; S.tab = "decision"; S.showAllPrices = false;
   if (narrowMQ.matches) setNarrowTab("decisions");
-  renderDetail(true); renderCharts();
+  renderDetail(true); renderCharts(); renderOutcome();
   if (S.view === "table") renderTable();
 }
 function closeDetail() {
@@ -557,8 +598,8 @@ function closeDetail() {
 side.addEventListener("click", async (e) => {
   if (e.target.closest("#detail-back")) { closeDetail(); return; }
   const dd = decisionDays();
-  if (e.target.closest("#detail-prev")) { const i = dd.indexOf(S.selected); if (i > 0) { S.selected = dd[i - 1]; renderDetail(true); renderCharts(); } return; }
-  if (e.target.closest("#detail-next")) { const i = dd.indexOf(S.selected); if (i < dd.length - 1) { S.selected = dd[i + 1]; renderDetail(true); renderCharts(); } return; }
+  if (e.target.closest("#detail-prev")) { const i = dd.indexOf(S.selected); if (i > 0) { S.selected = dd[i - 1]; renderDetail(true); renderCharts(); renderOutcome(); } return; }
+  if (e.target.closest("#detail-next")) { const i = dd.indexOf(S.selected); if (i < dd.length - 1) { S.selected = dd[i + 1]; renderDetail(true); renderCharts(); renderOutcome(); } return; }
   if (e.target.closest("#toggle-prices")) { S.showAllPrices = !S.showAllPrices; renderDetail(); return; }
   if (e.target.closest("#show-on-chart")) { S.panel = "timeline"; renderTimeline(); setNarrowTab("chart"); window.scrollTo(0, 0); return; }
   const copy = e.target.closest("[data-copy]");
@@ -587,7 +628,7 @@ function renderTable() {
     <caption>Daily data (same as the charts)</caption>
     <thead><tr><th scope="col" aria-sort="${S.sortDesc ? "descending" : "ascending"}"><button type="button" id="sort-day">Day ${S.sortDesc ? "↓" : "↑"}</button></th><th scope="col">Price</th><th scope="col">SMA ${p.alphabot_short_sma}</th><th scope="col">SMA ${p.alphabot_long_sma}</th><th scope="col" class="state-col">State</th><th scope="col">Cash</th><th scope="col">Shares</th><th scope="col">Value (simulated)</th></tr></thead>
     <tbody>${slice.map((r) => `<tr data-day="${r.day}" data-state="${r.state}" aria-selected="${S.selected === r.day}" tabindex="0"><td>${r.day}</td><td>${money(r.price, true)}</td><td>${num(r.sma_short)}</td><td>${num(r.sma_long)}</td><td class="state-col"><span data-state="${r.state}" style="display:inline-flex;gap:6px;align-items:center">${glyph(r.state)}${h(labelFor(r))}</span></td><td>${money(r.portfolio_after.cash)}</td><td>${r.portfolio_after.shares}</td><td>${money(r.portfolio_after.value)}</td></tr>`).join("")}</tbody>
-  </table></div><div class="pager"><span>CSV includes all ${S.records.length} days and every decision field.</span><button class="btn btn-ghost" type="button" id="page-prev" ${S.page === 0 ? "disabled" : ""}>‹ Previous</button><span class="fig-s" style="flex:none">${S.page + 1} / ${pages}</span><button class="btn btn-ghost" type="button" id="page-next" ${S.page >= pages - 1 ? "disabled" : ""}>Next ›</button></div></div>`;
+  </table></div><div class="pager"><span>CSV includes all ${S.records.length} days and every decision field.</span><button class="btn btn-ghost" type="button" id="page-prev" ${S.page === 0 ? "disabled" : ""}>‹ Previous</button><span class="tnum" style="flex:none">${S.page + 1} / ${pages}</span><button class="btn btn-ghost" type="button" id="page-next" ${S.page >= pages - 1 ? "disabled" : ""}>Next ›</button></div></div>`;
 }
 $("#table-view").addEventListener("click", (e) => {
   if (e.target.closest("#sort-day")) { S.sortDesc = !S.sortDesc; S.page = 0; renderTable(); return; }
@@ -760,6 +801,8 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-rerun]")) { rerunSameSeed(); return; }
   if (e.target.closest("#try-again")) { form.requestSubmit(); return; }
   if (e.target.closest("#edit-btn")) { openDrawer(); return; }
+  const openDay = e.target.closest("[data-open-day]");
+  if (openDay) { openDetail(Number(openDay.dataset.openDay)); return; }
   const showDay = e.target.closest("[data-show-day]");
   if (showDay) {
     const day = Number(showDay.dataset.showDay);
@@ -771,7 +814,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   const to = e.target.closest("[data-filter-to]");
-  if (to) { S.filter = to.dataset.filterTo; S.panel = "timeline"; S.active = null; if (narrowMQ.matches) setNarrowTab("decisions"); renderTimeline(); const list = $("#timeline"); if (list) list.focus(); return; }
+  if (to) { S.filter = to.dataset.filterTo; S.panel = "timeline"; S.active = null; if (narrowMQ.matches) setNarrowTab("decisions"); renderTimeline(); renderCharts(); const list = $("#timeline"); if (list) list.focus(); return; }
   const fixRun = e.target.closest("[data-fix-run]");
   if (fixRun) { const [field, value] = fixRun.dataset.fixRun.split(":"); setField(field, value); setField("sim_seed", S.params.sim_seed); const { values, errors } = renderValidation(); if (!Object.keys(errors).length) startRun(values); return; }
   const viewTo = e.target.closest("[data-view-to]");

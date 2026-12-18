@@ -2,7 +2,7 @@
 // Added by Moncef Abad, 2026. Glyph shapes match the Figma "Glyph" component set.
 
 const SVG = {
-  warming_up: '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="1.6 2.2"/>',
+  warming_up: '<path d="M4.5 2.5 H11.5 M4.5 13.5 H11.5 M5.25 2.5 V4.6 C5.25 6.6 8 7.3 8 8 C8 8.7 5.25 9.4 5.25 11.4 V13.5 M10.75 2.5 V4.6 C10.75 6.6 8 7.3 8 8 C8 8.7 10.75 9.4 10.75 11.4 V13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   no_signal: '<path d="M4 8 H12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   signal_no_trade: '<circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" stroke-width="1.75"/>',
   bought: '<path d="M8 2.5 L14 13 H2 Z" fill="currentColor"/>',
@@ -30,13 +30,26 @@ export const LABELS = {
 export const QUIET = new Set(["warming_up", "no_signal"]);
 export const PROBLEMS = new Set(["riskguard_unavailable", "alphabot_unavailable", "approved_not_executed", "error"]);
 
+// Filters test a whole day record. Chips show the visible ones; the hidden ones are reached from the agent counts.
+const BOUGHT_OR_SOLD = new Set(["bought", "sold"]);
 export const FILTERS = [
   { key: "all", label: "All", test: () => true },
-  { key: "trades", label: "Trades", test: (s) => s === "bought" || s === "sold" },
-  { key: "rejected", label: "Rejected", test: (s) => s === "rejected" },
-  { key: "signals", label: "Signals", test: (s) => s === "signal_no_trade" },
-  { key: "problems", label: "Problems", test: (s) => PROBLEMS.has(s) },
+  { key: "trades", label: "Trades", test: (r) => BOUGHT_OR_SOLD.has(r.state) },
+  { key: "rejected", label: "Rejected", test: (r) => r.state === "rejected" },
+  { key: "signals", label: "Signals", test: (r) => r.state === "signal_no_trade" },
+  { key: "problems", label: "Problems", test: (r) => PROBLEMS.has(r.state) },
+  { key: "fired", label: "Signals fired", hidden: true, test: (r) => !!r.signal },
+  { key: "proposed", label: "Trade proposals", hidden: true, test: (r) => !!r.proposal },
+  { key: "approved", label: "Approved by RiskGuard", hidden: true, test: (r) => BOUGHT_OR_SOLD.has(r.state) || r.state === "approved_not_executed" },
+  { key: "bought", label: "Bought", hidden: true, test: (r) => r.state === "bought" },
+  { key: "sold", label: "Sold", hidden: true, test: (r) => r.state === "sold" },
 ];
+
+// A filter by key, including "rule:<id>" (rejected by that rule).
+export function getFilter(key) {
+  if (key.startsWith("rule:")) { const id = key.slice(5); return { key, label: `Rejected · ${RULE_NAMES[id] || id}`, hidden: true, test: (r) => r.state === "rejected" && !!r.risk && r.risk.rule === id }; }
+  return FILTERS.find((f) => f.key === key) || FILTERS[0];
+}
 
 export const RULE_NAMES = {
   max_position_size: "Max trade size",

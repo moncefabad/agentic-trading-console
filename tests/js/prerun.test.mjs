@@ -24,7 +24,7 @@ test("defaults: every BUY above $100 is over the cap, with visible fix maths", (
   assert.equal(cards.length, 1);
   const c = cards[0];
   assert.equal(c.kind, "cap_start");
-  assert.equal(c.title, "Most BUYs will be rejected");
+  assert.equal(c.title, "BUYs above $100.00 will be rejected");
   assert.equal(c.body, "With 100 shares and a $10,000 cap, any BUY above $100.00 is over the cap. The price starts at $100.00.");
   assert.deepEqual(c.fixes.map((f) => [f.label, f.value]), [["Set quantity to 66", 66], ["Raise cap to $15,000", 15000]]);
   assert.equal(c.fixes[0].applied.body, "66 × $151.50 = $9,999. BUYs fit the $10,000 cap up to $151.51.");

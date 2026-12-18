@@ -23,45 +23,60 @@ export function agentStats(records) {
 }
 
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+const CHEV = icon("arrow", "chev", 12);
 
-export function agentFlowHtml(records, { running = false } = {}) {
+// Which agents took part in one day, from the record itself (never guessed):
+// AlphaBot answers every day; RiskGuard is consulted only when there is a proposal; the simulator acts only when something is approved.
+export function involvement(r) {
+  if (!r) return null;
+  const alphabot = r.state === "alphabot_unavailable" ? "down" : "ok";
+  const riskguard = !r.proposal ? null : r.state === "riskguard_unavailable" || r.state === "error" ? "down" : r.state === "rejected" ? "blocked" : "ok";
+  const simulator = r.executed ? "ok" : r.state === "approved_not_executed" ? "error" : null;
+  return { alphabot, riskguard, simulator, hop1: !!r.proposal, hop2: !!simulator };
+}
+
+const line = (n, html, filter, label) => (n > 0 && filter
+  ? `<button type="button" class="agent-line" data-filter-to="${filter}" aria-label="${h(`${n} ${label}. Show these decisions.`)}"><span>${html}</span>${CHEV}</button>`
+  : `<span class="agent-line is-static"><span>${html}</span></span>`);
+
+export function agentFlowHtml(records, { running = false, focus = null, caption = "" } = {}) {
   const s = agentStats(records);
   const reviewed = s.proposals - s.unavailable - s.errors;
-  const card = (agent, name, role, big, unit, lines, filter) => {
-    const inner = `<span class="agent-head">${icon(agent)}<span><span class="agent-name">${name}</span><br><span class="agent-role">${role}</span></span></span>
-      <span class="agent-big">${big}<small>${unit}</small></span>
-      <span class="agent-lines">${lines.map((l) => `<span>${l}</span>`).join("")}</span>`;
-    return filter
-      ? `<li class="agent-flow-item"><button type="button" class="agent-card" data-agent="${agent}" data-filter-to="${filter}" aria-label="${h(name)}: ${big} ${h(unit)}. Show these decisions.">${inner}</button></li>`
-      : `<li class="agent-flow-item"><div class="agent-card" data-agent="${agent}">${inner}</div></li>`;
-  };
-  const link = (text) => `<li class="agent-link" aria-hidden="true"><span>${h(text)}</span>${icon("arrow", "", 10)}</li>`;
-  const alpha = card("alphabot", "AlphaBot", "Finds crossovers", s.signals, s.signals === 1 ? "signal" : "signals", [
-    `<b>${s.proposals}</b> became trade proposals`,
-    s.holding ? `<b>${s.holding}</b> held back by the position` : "No signals were held back",
-    ...(s.alphaDown ? [`<b>${s.alphaDown}</b> ${s.alphaDown === 1 ? "day" : "days"} with no answer`] : []),
-  ], s.holding ? "signals" : "");
-  const risk = card("riskguard", "RiskGuard", "Checks every proposal", s.rejected, "blocked", [
-    `<b>${s.approved}</b> approved of <b>${reviewed}</b> reviewed`,
-    s.unavailable ? `<b>${s.unavailable}</b> never reviewed (RiskGuard unavailable)` : "Every proposal was reviewed",
-  ], s.rejected ? "rejected" : s.unavailable ? "problems" : "");
-  const sim = card("simulator", "Simulator", "Executes trades", s.executed, s.executed === 1 ? "trade" : "trades", [
-    `<b>${s.buys}</b> bought · <b>${s.sells}</b> sold`,
-    s.notExecuted ? `<b>${s.notExecuted}</b> approved but not executed` : "Every approved trade executed",
-  ], s.executed ? "trades" : "");
+  const inv = involvement(focus);
+  const tone = (a) => (inv && inv[a] ? ` data-active="true" data-tone="${inv[a]}"` : "");
+  const card = (agent, name, role, big, unit, bigFilter, lines) => `<li class="agent-flow-item"><div class="agent-card" data-agent="${agent}"${tone(agent)}>
+      <span class="agent-head">${icon(agent)}<span><span class="agent-name">${name}</span><br><span class="agent-role">${role}</span></span></span>
+      ${bigFilter && big > 0 ? `<button type="button" class="agent-big" data-filter-to="${bigFilter}" aria-label="${h(`${big} ${unit}. Show these decisions.`)}">${big}<small>${unit}</small></button>` : `<span class="agent-big">${big}<small>${unit}</small></span>`}
+      <span class="agent-lines">${lines.join("")}</span></div></li>`;
+  const link = (text, active) => `<li class="agent-link"${active ? ' data-active="true"' : ""} aria-hidden="true"><span>${h(text)}</span>${icon("arrow", "", 10)}</li>`;
+  const alpha = card("alphabot", "AlphaBot", "Finds crossovers", s.signals, s.signals === 1 ? "signal" : "signals", "fired", [
+    line(s.proposals, `<b>${s.proposals}</b> proposed trades`, "proposed", "proposed trades"),
+    line(s.holding, s.holding ? `<b>${s.holding}</b> held by position` : "No signals held back", "signals", "held by position"),
+    ...(s.alphaDown ? [line(s.alphaDown, `<b>${s.alphaDown}</b> ${s.alphaDown === 1 ? "day" : "days"} with no answer`, "problems", "days with no answer")] : []),
+  ]);
+  const risk = card("riskguard", "RiskGuard", "Checks every proposal", s.rejected, "blocked", "rejected", [
+    line(s.approved, `<b>${s.approved}</b> of <b>${reviewed}</b> approved`, "approved", "approved"),
+    s.unavailable ? line(s.unavailable, `<b>${s.unavailable}</b> never reviewed (RiskGuard unavailable)`, "problems", "never reviewed") : line(0, "All proposals reviewed", "", ""),
+  ]);
+  const sim = card("simulator", "Simulator", "Executes trades", s.executed, s.executed === 1 ? "trade" : "trades", "trades", [
+    line(s.buys + s.sells, `<b>${s.buys}</b> bought · <b>${s.sells}</b> sold`, s.buys && !s.sells ? "bought" : s.sells && !s.buys ? "sold" : "trades", "bought or sold"),
+    s.notExecuted ? line(s.notExecuted, `<b>${s.notExecuted}</b> approved but not executed`, "problems", "approved but not executed") : line(0, "All approved trades ran", "", ""),
+  ]);
   const bar = s.proposals
     ? `<div class="funnel-bar" role="img" aria-label="${h(`Of ${plural(s.proposals, "proposal")}: ${s.executed} executed, ${s.rejected} rejected, ${s.unavailable} without a risk review, ${s.notExecuted + s.errors} other.`)}">${[["executed", s.executed], ["rejected", s.rejected], ["unavailable", s.unavailable], ["error", s.notExecuted + s.errors]].filter(([, n]) => n).map(([k, n]) => `<span class="seg-${k}" style="flex:${n} 1 0"></span>`).join("")}</div>
       <ul class="funnel-legend">${[["executed", "Executed", s.executed, "trades"], ["rejected", "Rejected by RiskGuard", s.rejected, "rejected"], ["unavailable", "No risk review", s.unavailable, "problems"], ["error", "Approved, not executed or error", s.notExecuted + s.errors, "problems"]].filter(([, , n]) => n).map(([k, label, n, f]) => `<li><button type="button" data-filter-to="${f}"><span class="dot seg-${k}"></span>${label} <b>${n}</b></button></li>`).join("")}</ul>`
     : `<p class="muted">${running ? "Waiting for the first proposal…" : "AlphaBot proposed no trades in this run."}</p>`;
   const rules = Object.entries(s.rules).sort((a, b) => b[1] - a[1]);
   const blockers = rules.length
-    ? `<div class="blockers"><p class="t-micro muted">Why RiskGuard blocked trades</p>${rules.map(([rule, n]) => `<div class="blocker"><span>${h(RULE_NAMES[rule] || rule)}</span><span class="bar" aria-hidden="true"><i style="width:${(100 * n) / s.rejected}%"></i></span><span class="fig-s">${n} of ${s.rejected}</span></div>`).join("")}</div>`
+    ? `<div class="blockers"><p class="t-micro muted">Why RiskGuard blocked trades</p>${rules.map(([rule, n]) => `<button type="button" class="blocker" data-filter-to="rule:${h(rule)}" aria-label="${h(`${n} of ${s.rejected} blocked by ${RULE_NAMES[rule] || rule}. Show these decisions.`)}"><span>${h(RULE_NAMES[rule] || rule)}</span><span class="bar" aria-hidden="true"><i style="width:${(100 * n) / s.rejected}%"></i></span><span class="tnum">${n} of ${s.rejected}</span></button>`).join("")}</div>`
     : "";
-  return `<div class="section-title"><h2 class="t-title" id="agents-title">${running ? "How the agents are deciding" : "How the agents decided"}</h2><p>Every day flows from AlphaBot to RiskGuard to the simulator.</p></div>
-    <ol class="agent-flow" aria-label="Agent flow">${alpha}${link(`${s.proposals} proposals`)}${risk}${link(`${s.approved} approved`)}${sim}</ol>
+  const cap = caption ? `<p class="agent-caption" data-live="${running ? "true" : "false"}">${caption}</p>` : "";
+  return `<div class="section-title"><h2 class="t-title" id="agents-title">${running ? "How the agents are deciding" : "How the agents decided"}</h2><p>Every day flows from AlphaBot to RiskGuard to the simulator.</p></div>${cap}
+    <ol class="agent-flow${running ? " is-live" : ""}" aria-label="Agent flow">${alpha}${link(`${s.proposals} proposals`, inv && inv.hop1)}${risk}${link(`${s.approved} approved`, inv && inv.hop2)}${sim}</ol>
     <div class="funnel">${bar}</div>${blockers}`;
 }
 
+let hasHold = false;
 export function sparkSvg(records, initial) {
   if (!records.length) return "";
   const vals = records.map((r) => r.portfolio_after.value);
@@ -77,6 +92,7 @@ export function sparkSvg(records, initial) {
     if ((!holding || i === records.length - 1) && start !== null) { const end = holding ? i : i - 1; rects += `<rect class="spark-hold" x="${x(start).toFixed(1)}" y="0" width="${Math.max(1, x(end) - x(start)).toFixed(1)}" height="${H}"/>`; start = null; }
   });
   const base = y(initial).toFixed(1);
+  hasHold = rects !== "";
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${h(`Portfolio value over ${records.length} days, from ${money(initial)} to ${money(vals[vals.length - 1])}. Shaded where shares were held.`)}">${rects}<line class="spark-base" x1="0" x2="${W}" y1="${base}" y2="${base}"/><path class="spark-line" d="${d}"/></svg>`;
 }
 
@@ -89,8 +105,14 @@ export function outcomeHtml(records, params, { running = false } = {}) {
   const arrow = diff === 0 ? "" : diff > 0 ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2 L11 10 H1 Z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 2 H11 L6 10 Z" fill="currentColor"/></svg>';
   const pctText = `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${Math.abs((diff / initial) * 100).toFixed(1)}%`;
   const priceText = `${priceMove >= 0 ? "+" : "−"}${Math.abs(priceMove * 100).toFixed(1)}%`;
+  const st = agentStats(records);
+  const fact = (n, label, filter) => (n > 0 ? `<button type="button" class="fact" data-filter-to="${filter}" aria-label="${h(`${n} ${label}. Show these decisions.`)}"><b>${n}</b> ${label}</button>` : `<span class="fact is-static"><b>${n}</b> ${label}</span>`);
+  const problems = st.unavailable + st.errors + st.notExecuted + st.alphaDown;
+  const spark = sparkSvg(records, initial);
+  const legend = `<ul class="spark-legend" aria-label="Sparkline legend">${hasHold ? '<li><i class="sw hold"></i>Shaded: holding shares</li>' : ""}<li><i class="sw base"></i>Dashed: starting value ${h(money(initial))}</li></ul>`;
   return `<div class="hero-fig"><p class="eyebrow">${running ? `Portfolio on day ${records.length} of ${params.sim_days}` : `Portfolio after ${plural(records.length, "day")}`} · simulated</p>
     <p class="hero-value" aria-label="${h(money(value))}">${h(money(value))}</p>
-    <p class="hero-delta"><span class="delta-chip">${arrow}${h(signedMoney(diff))} · ${pctText}</span><span class="t-caption muted">from ${h(money(initial))} · price ${priceText}</span></p></div>
-    <div class="hero-spark">${sparkSvg(records, initial)}</div>`;
+    <p class="hero-delta"><span class="delta-chip">${arrow}${h(signedMoney(diff))} · ${pctText}</span><span class="t-caption muted">from ${h(money(initial))} · price ${priceText}</span></p>
+    <div class="hero-facts">${fact(st.executed, st.executed === 1 ? "trade" : "trades", "trades")}${fact(st.rejected, "blocked", "rejected")}${fact(problems, problems === 1 ? "problem" : "problems", "problems")}</div></div>
+    <div class="hero-spark">${spark}${legend}</div>`;
 }
