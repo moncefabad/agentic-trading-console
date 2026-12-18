@@ -182,3 +182,9 @@ Brief: premium, minimal, slightly technical; understand the outcome in five seco
 - **Sweep:** 12 widths (320, 360, 390, 430, 600, 768, 899, 900, 1024, 1280, 1440, 1920) × light and dark × setup, results and decision view. Checks: horizontal overflow, axe (WCAG 2.2 AA and best practice), target size (44 px under 900 px, 24 px above), page errors.
 - **Found and fixed:** the agent diagram overflowed at 900–1024 px (now a container query: it stacks whenever its own space is under 640 px, so setup column, tablets and phones all work); at 320 px the Prev/Next buttons in the decision sheet were 2 px too wide (icon-only below 360 px, labels kept for screen readers); results stretched too wide at 1920 px (content capped at 1760 px, centred); the pre-run warning showed twice on the setup page (status strip copy hidden). One regression of my own (a container rule overriding the stacked layout on phones) was caught by the same sweep.
 - **Final:** 24 of 24 combinations clean; 198 pytest including 11 browser tests, 17 JS tests, ruff and ty clean, contrast 55/55.
+
+## 2026-12-18 — Full logo lockup
+- Moncef supplied the full lockups (mark + outlined "Agentic Trading Simulator" wordmark, dark `#111215` and white): `simulator/static/img/logo-full-dark.svg` and `logo-full-white.svg`, as supplied.
+- Topbar now shows the lockup inline (`simulator/templates/_logo_full.html`, `currentColor`, so it follows the theme and the manual theme switch; 20 px high on desktop, 17 px under 900 px; the h1 keeps its accessible name through `role="img"`). The separate tagline under the name was dropped. The mark alone stays in the About dialog and as the favicon family.
+- Share card re-rendered with the lockup; README header uses the lockup in light and dark.
+- Re-verified: 24 of 24 viewport and theme combinations clean (320 to 1920), 0 axe violations, 0 target violations, 198 pytest including 11 browser tests, 17 JS tests, ruff and ty clean.

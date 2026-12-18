@@ -274,8 +274,9 @@ def test_axis_ticks_are_explicit(page) -> None:
 def test_brand_assets_are_served_and_linked(page, base_url) -> None:
     """Logo mark in the topbar, favicons, touch icon and share image all resolve."""
     expect = sync_api.expect
-    expect(page.locator(".topbar .brand-mark")).to_be_visible()
+    expect(page.locator(".topbar .brand-full")).to_be_visible()
+    expect(page.get_by_role("img", name="Agentic Trading Simulator")).to_be_visible()
     hrefs = page.evaluate("[...document.querySelectorAll('link[rel~=icon], link[rel=apple-touch-icon], meta[property=\"og:image\"]')].map(e => e.href || e.content)")
     assert len(hrefs) == 4, hrefs
-    for path in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "logo-dark.svg", "logo-white.svg"):
+    for path in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "logo-dark.svg", "logo-white.svg", "logo-full-dark.svg", "logo-full-white.svg"):
         assert httpx.get(f"{base_url}/static/img/{path}").status_code == 200, path

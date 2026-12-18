@@ -58,3 +58,5 @@ Modified in this pass: `simulator/templates/app.html` (outcome, agents, bottom n
 Added: `simulator/static/js/agents.js` (agent counts, flow, outcome hero, sparkline), `simulator/static/js/icons.js`, `tests/js/agents.test.mjs`, `design/screenshots/visual-pass/`, `design/Audit Evidence/Visual Pass QA.json`.
 
 Logo pass (2026-12-18): added `simulator/static/img/` (logo, favicons, touch and app icons, share image, supplied by Moncef Abad or derived from his mark); modified `simulator/templates/app.html` (inline mark, icon and share tags), `README.md` (logo header), `simulator/static/css/app.css` (brand mark, container-query agent flow, width cap), `simulator/static/js/app.js` and `icons.js` (compact sheet buttons, unused mark removed).
+
+Lockup (2026-12-18): added `simulator/static/img/logo-full-dark.svg`, `logo-full-white.svg` (supplied by Moncef Abad) and `simulator/templates/_logo_full.html`; modified `simulator/templates/app.html`, `simulator/static/css/app.css`, `README.md`, `simulator/static/img/og-image.png`, `tests/e2e/test_flow.py`.

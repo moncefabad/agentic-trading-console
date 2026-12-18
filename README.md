@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="simulator/static/img/logo-white.svg">
-    <img src="simulator/static/img/logo-dark.svg" alt="Agentic Trading Simulator logo" width="96" height="96">
+    <source media="(prefers-color-scheme: dark)" srcset="simulator/static/img/logo-full-white.svg">
+    <img src="simulator/static/img/logo-full-dark.svg" alt="Agentic Trading Simulator" width="420">
   </picture>
 </p>
 

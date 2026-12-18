@@ -46,11 +46,9 @@ svg { display: block; }
 /* Top bar */
 .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: 0 var(--space-6); background: var(--bg-surface); border-bottom: 1px solid var(--border-default); }
 .brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.brand-mark { height: 28px; width: auto; aspect-ratio: 298 / 314; flex: none; color: var(--text-primary); }
 .about-mark { height: 40px; width: auto; aspect-ratio: 298 / 314; color: var(--text-primary); margin-bottom: var(--space-3); }
-.brand-text { display: flex; flex-direction: column; min-width: 0; }
-.brand-name { margin: 0; font-size: 15px; line-height: 18px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; }
-.brand-sub { color: var(--text-secondary); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-name { margin: 0; display: flex; align-items: center; line-height: 0; }
+.brand-full { height: 20px; width: auto; aspect-ratio: 2635 / 205; color: var(--text-primary); display: block; }
 .topbar-spacer { flex: 1; }
 .sim-label { display: inline-flex; align-items: center; gap: var(--space-2); padding: 4px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--bg-subtle); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
 .sim-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--state-signal); flex: none; }
@@ -356,7 +354,8 @@ dialog p { margin-bottom: var(--space-3); }
 @media (max-width: 899px) {
   html { font-size: 15px; line-height: 22px; }
   .topbar { padding: 0 var(--space-4); gap: var(--space-2); min-height: 56px; }
-  .brand-sub, .topbar .desktop-only { display: none; }
+  .topbar .desktop-only { display: none; }
+  .brand-full { height: 17px; }
   .menu-btn { display: inline-flex; }
   .sim-label { display: none; }
   .layout[data-view="setup"] .outcome { display: none; }
