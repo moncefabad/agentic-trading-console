@@ -6,39 +6,26 @@ Added by Moncef Abad, 2026.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
-T: dict[str, tuple[str, str]] = {  # name: (light, dark)
-    "bg/canvas": ("#F3F5F7", "#090B0F"),
-    "bg/surface": ("#FFFFFF", "#0E1116"),
-    "bg/subtle": ("#F1F3F5", "#161B22"),
-    "bg/plot": ("#F6F7F9", "#151A21"),
-    "bg/selected": ("#E7EEF9", "#1A2638"),
-    "border/default": ("#DDE1E6", "#262D37"),
-    "border/strong": ("#78818D", "#6A7482"),
-    "text/primary": ("#14181F", "#E6EAF0"),
-    "text/secondary": ("#525B68", "#A3ADBA"),
-    "text/disabled": ("#8A929E", "#6B7480"),
-    "text/inverse": ("#FFFFFF", "#0E1116"),
-    "action/primary": ("#14181F", "#E6EAF0"),
-    "focus/ring": ("#1F5FBF", "#6FA8FF"),
-    "state/executed": ("#1F5FBF", "#6FA8FF"),
-    "state/rejected": ("#B54708", "#F59E5B"),
-    "state/unavailable": ("#5B6472", "#9AA4B2"),
-    "state/error": ("#B4235A", "#F27AA6"),
-    "state/signal": ("#3D6B73", "#86B7BF"),
-    "state/executed-bg": ("#EAF1FC", "#13213A"),
-    "state/rejected-bg": ("#FDF1E7", "#2C1B0E"),
-    "state/unavailable-bg": ("#EFF1F4", "#1C2129"),
-    "state/error-bg": ("#FBEBF1", "#2C1420"),
-    "state/signal-bg": ("#E9F2F3", "#13252A"),
-    "chart/price": ("#14181F", "#E6EAF0"),
-    "chart/sma-short": ("#6D45C7", "#B39DF2"),
-    "chart/sma-long": ("#7A6400", "#D9C066"),
-    "chart/grid": ("#E3E7EC", "#232A33"),
-    "chart/limit": ("#B54708", "#F59E5B"),
-}
+
+def load_tokens() -> dict[str, tuple[str, str]]:
+    """Read light and dark colour tokens straight from simulator/static/css/tokens.css."""
+    css = (
+        Path(__file__).resolve().parents[2] / "simulator/static/css/tokens.css"
+    ).read_text()
+    light_block = (
+        "--bg-canvas" + css.split(":root {\n  --bg-canvas", 1)[1].split("}", 1)[0]
+    )
+    dark_block = css.split(':root[data-theme="dark"] {', 1)[1].split("}", 1)[0]
+    grab = lambda blk: dict(re.findall(r"--([a-z-]+):\s*(#[0-9A-Fa-f]{6});", blk))
+    lt, dk = grab(light_block), grab(dark_block)
+    return {k.replace("-", "/", 1): (lt[k], dk[k]) for k in lt if k in dk}
+
+
+T = load_tokens()  # name: (light, dark)
 
 STATES = ["executed", "rejected", "unavailable", "error", "signal"]
 SURFACES = ["bg/canvas", "bg/surface", "bg/subtle", "bg/plot", "bg/selected"]
@@ -67,6 +54,12 @@ def pairs() -> list[tuple[str, str, float, str]]:
         out += [(fg, bg, 4.5, "text") for bg in SURFACES]
     out += [
         ("text/inverse", "action/primary", 4.5, "text"),
+        (
+            "text/disabled",
+            "bg/surface",
+            3,
+            "disabled text (exempt from WCAG, kept legible)",
+        ),
         ("border/strong", "bg/surface", 3, "UI boundary (inputs)"),
         ("border/strong", "bg/subtle", 3, "UI boundary (inputs)"),
         ("focus/ring", "bg/surface", 3, "focus indicator"),

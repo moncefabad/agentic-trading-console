@@ -90,6 +90,8 @@ def test_prototype_flow(page) -> None:
     expect(page.locator("#price-plot .main-svg").first).to_be_visible()
     # Click the ✕ marker for day 281 on the chart.
     page.wait_for_selector("#price-plot .scatterlayer .trace path.point")
+    page.locator("#price-plot").scroll_into_view_if_needed()
+    page.evaluate("document.getElementById('price-plot').scrollIntoView({block: 'center'})")
     clicked = page.evaluate(
         """() => {
           const gd = document.getElementById('price-plot');
@@ -185,7 +187,7 @@ def test_validation_is_field_level(page) -> None:
 
 def test_narrow_layout_and_theme(browser, base_url) -> None:
     expect = sync_api.expect
-    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
     pg = ctx.new_page()
     pg.goto(base_url + "/")
     assert pg.evaluate("document.documentElement.scrollWidth") <= 390
@@ -195,14 +197,58 @@ def test_narrow_layout_and_theme(browser, base_url) -> None:
     pg.reload()
     assert pg.evaluate("document.documentElement.dataset.theme") == "dark"
     run_and_wait(pg, 120, 1234)
-    expect(pg.get_by_role("tab", name="Decisions 120")).to_be_visible()
+    nav = pg.locator("#bottom-nav")
+    expect(nav).to_be_visible()
+    expect(nav.get_by_role("button", name="Decisions")).to_contain_text("120")
     assert pg.evaluate("document.documentElement.scrollWidth") <= 390
-    # As in Figma: chart first, then stats, then the run summary with its actions.
-    order = pg.evaluate(
-        "['#chart-area', '#stats', '#summary-bar'].map(s => document.querySelector(s).getBoundingClientRect().top)"
+    # Overview first: outcome and agents are visible, the chart is not.
+    expect(pg.locator("#outcome-body")).to_be_visible()
+    expect(pg.locator("#agents")).to_be_visible()
+    expect(pg.locator("#chart-area")).not_to_be_visible()
+    # Every control the bottom bar and overview offer is at least 44 px tall.
+    heights = pg.evaluate(
+        "[...document.querySelectorAll('#bottom-nav button, #outcome button, #agents button')].filter(b => b.offsetParent).map(b => b.getBoundingClientRect().height)"
     )
-    assert order == sorted(order), order
+    assert heights and min(heights) >= 44, heights
+    nav.get_by_role("button", name="Chart").click()
+    expect(pg.locator("#chart-area")).to_be_visible()
+    assert pg.evaluate("document.querySelector('#price-plot').getBoundingClientRect().width") <= 390
     ctx.close()
+
+
+def test_mobile_decision_is_a_full_screen_sheet(browser, base_url) -> None:
+    expect = sync_api.expect
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    pg = ctx.new_page()
+    pg.goto(base_url + "/")
+    run_and_wait(pg, 500, 1234)
+    pg.locator("#bottom-nav").get_by_role("button", name="Decisions").click()
+    pg.get_by_role("button", name="Rejected, 7 days").click()
+    pg.locator("#timeline .row").first.click()
+    box = pg.evaluate("(() => { const r = document.querySelector('#side').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
+    assert box == [0, 0, 390, 844], box
+    expect(pg.locator(".rule[data-result='fail']")).to_be_visible()
+    # Technical details start collapsed and open on demand.
+    assert pg.evaluate("document.querySelector('#tech').open") is False
+    pg.locator("#tech summary").click()
+    expect(pg.locator("#tech pre.json").first).to_be_visible()
+    pg.get_by_role("button", name="Show on chart").click()
+    expect(pg.locator("#chart-area")).to_be_visible()
+    ctx.close()
+
+
+def test_agent_flow_counts_and_filters(page) -> None:
+    """The agents view shows what each agent did and links to the matching decisions."""
+    expect = sync_api.expect
+    run_and_wait(page, 500, 1234)
+    flow = page.locator("#agents")
+    expect(flow.locator('[data-agent="alphabot"] .agent-big')).to_contain_text("22")
+    expect(flow.locator('[data-agent="riskguard"] .agent-big')).to_contain_text("7")
+    expect(flow.locator('[data-agent="simulator"] .agent-big')).to_contain_text("9")
+    expect(flow).to_contain_text("Max trade size")
+    expect(page.locator("#outcome-body .hero-value")).to_have_text("$98,817")
+    flow.locator('[data-agent="riskguard"]').click()
+    expect(page.locator("#timeline .row")).to_have_count(7)
 
 
 def test_finding_links_to_its_day(page) -> None:

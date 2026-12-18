@@ -1,16 +1,16 @@
-{# Added by Moncef Abad, 2026: redesigned UI. Mirrors the Figma file "Agentic Trading Redesign". #}
+{# Added by Moncef Abad, 2026: console UI. Visual pass 2026-12: outcome hero, agent flow and trace, bottom navigation on narrow screens. #}
 {% set d = defaults %}
 {% set groups = [
-  ("Strategy · AlphaBot", [
+  ("Strategy · AlphaBot", "alphabot", [
     ("alphabot_short_sma", "Short SMA", d.alphabot_short_sma, "", "days", "1", "Days in the fast average. A BUY signal fires when it crosses above the slow one."),
     ("alphabot_long_sma", "Long SMA", d.alphabot_long_sma, "", "days", "1", "Days in the slow average. No signals until this many prices exist."),
     ("alphabot_trade_qty", "Trade quantity", d.alphabot_trade_qty, "", "sh", "1", "Shares per trade. Trade value = quantity × price."),
   ]),
-  ("Risk rules · RiskGuard", [
+  ("Risk rules · RiskGuard", "riskguard", [
     ("riskguard_max_pos_size", "Max trade size", "{:,.0f}".format(d.riskguard_max_pos_size), "$", "", "100", "RiskGuard rejects any single trade worth more. Applies to BUYs and SELLs."),
     ("riskguard_max_concentration", "Max concentration", d.riskguard_max_concentration, "", "%", "1", "RiskGuard rejects a BUY if the holding would exceed this share of the portfolio."),
   ]),
-  ("Market · synthetic", [
+  ("Market · synthetic", "simulator", [
     ("sim_days", "Days", d.sim_days, "", "days", "1", "Length of the simulated run." ~ (" Online demo: up to %d."|format(max_days) if demo else "")),
     ("sim_initial_price", "Starting price", "%.2f"|format(d.sim_initial_price), "$", "", "0.01", "Asset price on day 0."),
     ("sim_volatility", "Volatility", "%.1f"|format(d.sim_volatility * 100), "", "%/day", "0.1", "Daily price swing. 2% means a typical day moves about ±2%."),
@@ -40,8 +40,11 @@
     <a class="skip-link" href="#main">Skip to results</a>
     <header class="topbar">
       <div class="brand">
-        <h1 class="brand-name">Agentic Trading Simulator</h1>
-        <span class="brand-sub">A personal project · Google ADK + A2A</span>
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="26" height="26" rx="8" fill="currentColor"/><path d="M8.5 18.5 L14 9.5 L19.5 18.5" fill="none" stroke="var(--bg-surface)" stroke-width="1.6" stroke-linecap="round"/><circle cx="8.5" cy="18.5" r="2.4" fill="var(--bg-surface)"/><circle cx="14" cy="9.5" r="2.4" fill="var(--bg-surface)"/><circle cx="19.5" cy="18.5" r="2.4" fill="var(--bg-surface)"/></svg>
+        <div class="brand-text">
+          <h1 class="brand-name">Agentic Trading Simulator</h1>
+          <span class="brand-sub">See why every agent decision happened</span>
+        </div>
       </div>
       <span class="topbar-spacer"></span>
       <span class="sim-label" id="sim-label">Simulated · synthetic data</span>
@@ -59,7 +62,7 @@
     </header>
 
     <div class="layout" id="layout" data-view="setup" data-tab="chart">
-      <aside class="settings" id="settings" aria-labelledby="settings-title">
+      <section class="settings" id="settings" aria-labelledby="settings-title">
         <form id="run-form" novalidate>
           <div style="display:flex;flex-direction:column;gap:var(--space-5)">
             <div>
@@ -74,9 +77,10 @@
               <button type="button" class="chip" data-preset="volatile" aria-pressed="false">Volatile</button>
               <button type="button" class="chip" data-preset="tight" aria-pressed="false">Tight risk</button>
             </div>
-            {% for title, fields in groups %}
+            <div id="prerun" role="status" aria-live="polite"></div>
+            {% for title, agent, fields in groups %}
             <fieldset>
-              <legend>{{ title }}</legend>
+              <legend data-agent="{{ agent }}">{{ title }}</legend>
               {% for name, label, value, prefix, unit, step, help in fields %}
               <div class="field" id="field-{{ name }}">
                 <div class="field-row">
@@ -122,34 +126,34 @@
               {% endfor %}
               {% endif %}
             </details>
-            <div id="prerun" role="status" aria-live="polite"></div>
-            <button class="btn btn-primary btn-block" id="run-btn" type="submit">Run simulation</button>
-            <p class="t-caption muted">Simulation with synthetic data; not financial advice.</p>
+            <div class="settings-foot">
+              <button class="btn btn-primary btn-lg btn-block" id="run-btn" type="submit">Run simulation</button>
+              <p class="t-caption muted">Simulation with synthetic data; not financial advice.</p>
+            </div>
           </div>
         </form>
-      </aside>
+      </section>
 
       <main class="main" id="main" tabindex="-1">
-        <div class="status" id="status" data-state="ready">
-          <div class="status-text"><p class="status-title" id="status-title">Ready.</p><p class="status-detail" id="status-detail">Runs use synthetic prices, not market data.</p></div>
-        </div>
-        <div class="summary-bar" id="summary-bar" hidden></div>
-        <dl class="stats" id="stats" hidden></dl>
-        <div class="narrow-tabs" id="narrow-tabs" role="tablist" aria-label="Results view" hidden>
-          <button role="tab" id="tab-chart" aria-selected="true" aria-controls="chart-area">Chart</button>
-          <button role="tab" id="tab-decisions" aria-selected="false" aria-controls="side">Decisions</button>
-          <button role="tab" id="tab-details" aria-selected="false" aria-controls="side">Details</button>
-        </div>
+        <div class="run-strip" id="run-strip" hidden></div>
+        <section class="card outcome" id="outcome" aria-label="Run outcome">
+          <div class="status" id="status" data-state="ready">
+            <div class="status-text"><p class="status-title" id="status-title">Ready.</p><p class="status-detail" id="status-detail">Runs use synthetic prices, not market data.</p></div>
+          </div>
+          <div class="outcome-body" id="outcome-body" hidden></div>
+          <div class="outcome-foot" id="summary-bar" hidden></div>
+        </section>
+        <section class="card agents" id="agents" aria-labelledby="agents-title" hidden></section>
         <div class="chart-area" id="chart-area" hidden>
           <div class="view-switch" role="group" aria-label="Show results as">
             <button class="chip" type="button" id="view-chart" aria-pressed="true">Chart</button>
             <button class="chip" type="button" id="view-table" aria-pressed="false">Table</button>
-            <span class="t-caption muted narrow-only">Tap a marker to open that day.</span>
-            <button class="btn btn-ghost narrow-only" type="button" id="narrow-view-toggle">View as table</button>
+            <button class="btn btn-secondary narrow-only" type="button" id="narrow-view-toggle">View as table</button>
             <span class="spacer"></span>
             <span class="t-caption muted" id="view-range"></span>
             <button class="btn btn-secondary" type="button" id="export-csv">Export CSV</button>
           </div>
+          <p class="t-caption muted narrow-only">Tap a marker to open that day.</p>
           <div id="charts" style="display:flex;flex-direction:column;gap:var(--space-4)"></div>
           <div id="table-view" hidden></div>
         </div>
@@ -159,6 +163,13 @@
 
       <aside class="side" id="side" aria-label="Decisions"></aside>
     </div>
+
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Results sections" hidden>
+      <button type="button" data-nav="overview" aria-current="page"><span class="nav-ico" data-icon="overview"></span>Overview</button>
+      <button type="button" data-nav="chart"><span class="nav-ico" data-icon="chart"></span>Chart</button>
+      <button type="button" data-nav="decisions"><span class="nav-ico" data-icon="decisions"></span><span>Decisions <span class="count" id="nav-count"></span></span></button>
+      <button type="button" data-nav="setup"><span class="nav-ico" data-icon="setup"></span>Setup</button>
+    </nav>
 
     <footer class="site-footer">Simulation with synthetic data; not financial advice. <button class="link-btn" type="button" data-open="about-dialog">About this project</button></footer>
 

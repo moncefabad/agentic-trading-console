@@ -1,0 +1,115 @@
+{
+ "axe": {
+  "d-light-setup": [],
+  "d-light-results": [],
+  "d-light-detail": [],
+  "m-light-setup": [],
+  "m-light-results": [],
+  "m-light-decisions": [],
+  "m-light-chart": [],
+  "m-light-overview": [],
+  "m-light-detail": [],
+  "d-dark-setup": [],
+  "d-dark-results": [],
+  "d-dark-detail": [],
+  "m-dark-setup": [],
+  "m-dark-results": [],
+  "m-dark-decisions": [],
+  "m-dark-chart": [],
+  "m-dark-overview": [],
+  "m-dark-detail": []
+ },
+ "targets": {
+  "d-light-setup": {
+   "checked": 25,
+   "below": 24,
+   "violations": []
+  },
+  "d-light-results": {
+   "checked": 67,
+   "below": 24,
+   "violations": []
+  },
+  "d-light-detail": {
+   "checked": 23,
+   "below": 24,
+   "violations": []
+  },
+  "m-light-setup": {
+   "checked": 23,
+   "below": 44,
+   "violations": []
+  },
+  "m-light-results": {
+   "checked": 14,
+   "below": 44,
+   "violations": []
+  },
+  "m-light-decisions": {
+   "checked": 58,
+   "below": 44,
+   "violations": []
+  },
+  "m-light-chart": {
+   "checked": 8,
+   "below": 44,
+   "violations": []
+  },
+  "m-light-overview": {
+   "checked": 14,
+   "below": 44,
+   "violations": []
+  },
+  "m-light-detail": {
+   "checked": 15,
+   "below": 44,
+   "violations": []
+  },
+  "d-dark-setup": {
+   "checked": 25,
+   "below": 24,
+   "violations": []
+  },
+  "d-dark-results": {
+   "checked": 67,
+   "below": 24,
+   "violations": []
+  },
+  "d-dark-detail": {
+   "checked": 23,
+   "below": 24,
+   "violations": []
+  },
+  "m-dark-setup": {
+   "checked": 23,
+   "below": 44,
+   "violations": []
+  },
+  "m-dark-results": {
+   "checked": 14,
+   "below": 44,
+   "violations": []
+  },
+  "m-dark-decisions": {
+   "checked": 58,
+   "below": 44,
+   "violations": []
+  },
+  "m-dark-chart": {
+   "checked": 8,
+   "below": 44,
+   "violations": []
+  },
+  "m-dark-overview": {
+   "checked": 14,
+   "below": 44,
+   "violations": []
+  },
+  "m-dark-detail": {
+   "checked": 15,
+   "below": 44,
+   "violations": []
+  }
+ },
+ "errors": []
+}

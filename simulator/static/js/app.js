@@ -4,6 +4,8 @@ import { escapeHtml as h, money, num, pct, signedMoney } from "./format.js";
 import { capFix, prerunChecks, qtyFix, validate } from "./prerun.js";
 import { FILTERS, PROBLEMS, QUIET, RULE_NAMES, RULE_ORDER, glyph, labelFor, LEGEND_LABEL, MARKERS } from "./states.js";
 import { renderPrice, renderValue } from "./charts.js";
+import { agentFlowHtml, outcomeHtml } from "./agents.js";
+import { icon } from "./icons.js";
 
 const cfg = JSON.parse(document.getElementById("app-config").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -25,7 +27,7 @@ const PRESETS = {
 const S = {
   params: null, records: [], summary: null, running: false, ctrl: null,
   selected: null, active: null, filter: "all", expanded: new Set(), view: "chart", panel: "timeline", tab: "decision",
-  narrowTab: "chart", page: 0, sortDesc: false, nextAnnounce: 0.1, appliedFix: null, follow: true, chartTimer: 0, showAllPrices: false,
+  narrowTab: "overview", techOpen: false, page: 0, sortDesc: false, nextAnnounce: 0.1, appliedFix: null, follow: true, chartTimer: 0, showAllPrices: false,
 };
 
 // ---------- utilities ----------
@@ -158,6 +160,7 @@ function counts(records = S.records) {
   return c;
 }
 function renderStatus() {
+  renderRunStrip();
   if (S.running) {
     const c = counts();
     const n = S.records.length;
@@ -183,23 +186,19 @@ function renderSummaryBar() {
     ? `<span class="fig-s">${h(text)}</span><span class="t-caption muted">Settings are locked while running</span><button class="btn btn-secondary" type="button" disabled>Edit settings</button>`
     : `<span class="fig-s">${h(text)}</span><button class="btn btn-secondary" type="button" id="edit-btn">Edit settings</button><button class="btn btn-primary" type="button" data-rerun>Run again (same seed)</button>`;
 }
-function renderStats() {
-  const el = $("#stats");
-  if (!S.params) { el.hidden = true; return; }
+function renderOutcome() {
+  const body = $("#outcome-body"); const agents = $("#agents");
+  if (!S.params || !S.records.length) { body.hidden = true; agents.hidden = !S.params; if (S.params) agents.innerHTML = agentFlowHtml([], { running: S.running }); return; }
+  body.hidden = false; agents.hidden = false;
+  body.innerHTML = outcomeHtml(S.records, S.params, { running: S.running });
+  agents.innerHTML = agentFlowHtml(S.records, { running: S.running });
+}
+function renderRunStrip() {
+  const el = $("#run-strip");
+  if (!S.running || !S.params) { el.hidden = true; el.innerHTML = ""; return; }
+  const n = S.records.length; const N = S.params.sim_days;
   el.hidden = false;
-  const c = counts();
-  const last = S.records[S.records.length - 1];
-  const value = last ? last.portfolio_after.value : S.params.sim_initial_cash;
-  const cells = [
-    [S.running ? "Day" : "Days", S.running ? `${S.records.length} of ${S.params.sim_days}` : String(S.records.length)],
-    ["Trades executed", String(c.trades)],
-    ["Rejected by RiskGuard", String(c.rejected)],
-    ["No risk review", String(c.unavailable), c.unavailable > 0],
-    ["Portfolio (simulated)", money(value)],
-  ];
-  if (!S.running) cells.push(["Change (simulated)", signedMoney(value - S.params.sim_initial_cash)]);
-  const keyOf = (k) => (k.startsWith("Day") ? "days" : k.startsWith("Change") ? "change" : "");
-  el.innerHTML = cells.map(([k, v, emph]) => `<div class="stat"${keyOf(k) ? ` data-key="${keyOf(k)}"` : ""}${emph ? ' data-emph="true"' : ""}><dt>${h(k)}</dt><dd class="fig-l">${h(v)}</dd></div>`).join("");
+  el.innerHTML = `<span class="status-title">${n ? `Running · day ${n} of ${N}` : "Connecting to AlphaBot…"}</span><div class="progress" aria-hidden="true"><span style="width:${(100 * n) / N}%"></span></div><button class="btn btn-secondary js-cancel" type="button">Cancel</button>`;
 }
 
 // ---------- charts ----------
@@ -304,7 +303,7 @@ function rowHtml(r) {
   const meta = r.state === "bought" || r.state === "sold" ? `cash ${signedMoney(r.cash_flow)}` : r.proposal && r.state === "rejected" ? `value ${money(r.proposal.value)}` : "";
   const sel = S.selected === r.day;
   return `<li role="option" class="row" id="row-d${r.day}" data-key="d${r.day}" data-day="${r.day}" data-state="${r.state}" aria-selected="${sel}" tabindex="${S.active === `d${r.day}` ? 0 : -1}">
-    <span class="day">Day ${r.day}</span>${glyph(r.state)}<span>${r.title.startsWith(labelFor(r)) ? "" : `<span class="sr-only">${h(labelFor(r))}. </span>`}<span class="row-title">${h(r.title)}</span><br><span class="row-reason">${h(r.reason)}</span></span><span class="meta">${h(meta)}</span></li>`;
+    <span class="day">Day ${r.day}</span><span class="gbadge">${glyph(r.state)}</span><span>${r.title.startsWith(labelFor(r)) ? "" : `<span class="sr-only">${h(labelFor(r))}. </span>`}<span class="row-title">${h(r.title)}</span><br><span class="row-reason">${h(r.reason)}</span></span><span class="meta">${h(meta)}</span></li>`;
 }
 function groupHtml(g) {
   const n = g.records.length;
@@ -315,6 +314,7 @@ function groupHtml(g) {
 }
 function renderTimeline() {
   if (S.panel !== "timeline") return;
+  layout.dataset.panel = "timeline";
   const N = S.params ? S.params.sim_days : 0;
   const items = timelineItems();
   if (!S.active || !items.some((i) => i.key === S.active)) S.active = items.length ? items[S.running ? items.length - 1 : 0].key : null;
@@ -328,7 +328,7 @@ function renderTimeline() {
   const atBottom = prevList ? prevList.scrollHeight - prevList.scrollTop - prevList.clientHeight < 40 : true;
   side.innerHTML = `<div class="panel">
     <div class="panel-head"><div class="titles"><h2 class="t-title" id="timeline-title">Decisions</h2><p class="t-caption muted">${h(sub)}${filtered ? ' · <button class="btn btn-ghost" type="button" data-filter-to="all" style="min-height:0;padding:0 2px;font-size:12px">Clear filter</button>' : ""}</p></div><button class="btn btn-ghost" type="button" id="export-csv-side" ${S.running ? "disabled" : ""}>Export CSV</button></div>
-    <div class="filters" role="group" aria-label="Filter decisions">${FILTERS.map((f) => { const n = f.key === "all" ? S.records.length : filterCount(f.key); const empty = n === 0 && f.key !== "all"; return `<button type="button" class="chip" data-filter="${f.key}" aria-pressed="${S.filter === f.key}"${empty ? ' aria-disabled="true"' : ""} aria-label="${f.label}, ${n} ${n === 1 ? "day" : "days"}">${f.label} ${n}</button>`; }).join("")}</div>
+    <div class="filters" role="group" aria-label="Filter decisions">${FILTERS.map((f) => { const n = f.key === "all" ? S.records.length : filterCount(f.key); const empty = n === 0 && f.key !== "all"; return `<button type="button" class="chip" data-filter="${f.key}" aria-pressed="${S.filter === f.key}"${empty ? ' aria-disabled="true"' : ""} aria-label="${f.label}, ${n} ${n === 1 ? "day" : "days"}">${f.label} <span class="n">${n}</span></button>`; }).join("")}</div>
     <ul class="timeline" id="timeline" role="listbox" aria-labelledby="timeline-title">${items.length ? items.map((it) => (it.type === "group" ? groupHtml(it) : rowHtml(it.r))).join("") : `<li class="empty-filter">${S.records.length ? `No ${fLabel.toLowerCase()} days in this run.` : "Waiting for day 1…"}</li>`}</ul>
     <div class="panel-foot"><span>${S.running ? "Live: following the newest day" : "Select a row to move the chart crosshair. Enter opens details."}</span><button class="btn btn-ghost" type="button" data-view-to="table">View as table</button></div>
   </div>`;
@@ -490,44 +490,60 @@ function badgeFor(r) {
   const text = r.state === "rejected" ? `Rejected by RiskGuard · ${RULE_NAMES[r.risk.rule] || "risk rule"}` : r.state === "bought" ? "Bought · executed" : r.state === "sold" ? "Sold · executed" : r.state === "riskguard_unavailable" ? "RiskGuard unavailable · no risk review" : labelFor(r);
   return `<span class="badge" data-state="${r.state}">${glyph(r.state)}${h(text)}</span>`;
 }
+function traceTones(r) {
+  const hasProposal = !!r.proposal;
+  const signal = r.state === "alphabot_unavailable" ? "warn" : r.state === "warming_up" || r.state === "no_signal" ? "muted" : "pass";
+  const risk = !hasProposal ? "muted" : r.state === "riskguard_unavailable" ? "warn" : r.state === "error" ? "error" : r.state === "rejected" ? "fail" : "pass";
+  const exec = r.executed ? "pass" : r.state === "approved_not_executed" ? "error" : "muted";
+  return { signal, proposal: hasProposal ? "pass" : "muted", risk, exec, portfolio: r.executed ? "pass" : "muted" };
+}
+function verdictLine(r) {
+  if (!r.proposal) return "";
+  if (r.state === "riskguard_unavailable") return `<p class="verdict">${glyph("riskguard_unavailable").replace('class="glyph"', 'class="glyph g-unavailable"')}No verdict: RiskGuard didn't answer</p>`;
+  if (r.state === "rejected") return `<p class="verdict">${glyph("rejected").replace('class="glyph"', 'class="glyph g-rejected"')}Rejected · ${h(RULE_NAMES[r.risk.rule] || "risk rule")}</p>`;
+  if (r.state === "error") return "";
+  return `<p class="verdict"><svg class="glyph g-executed" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Approved by RiskGuard</p>`;
+}
 function renderDetail(focusTitle = false) {
   const r = S.records.find((x) => x.day === S.selected);
   if (!r) { S.panel = "timeline"; renderTimeline(); return; }
+  layout.dataset.panel = "detail";
   const dd = decisionDays();
   const i = dd.indexOf(r.day);
   const title = r.proposal ? `Day ${r.day} · ${r.proposal.action} ${r.proposal.quantity} TECH (synthetic) @ ${money(r.proposal.price, true)}` : `Day ${r.day} · ${labelFor(r)}`;
   const req = { ...r.a2a.request };
   if (!S.showAllPrices && Array.isArray(req.historical_prices)) { const hp = req.historical_prices; req.historical_prices = hp.length > 2 ? `[${num(hp[0])}, … ${hp.length} values …, ${num(hp[hp.length - 1])}]` : hp; }
-  const tabs = [["decision", "Decision"], ["a2a", "A2A messages"], ["raw", "Raw JSON"]];
-  let body = "";
-  if (S.tab === "decision") {
-    body = [["1", "Signal", "AlphaBot", signalSection(r)], ["2", "Proposal", "AlphaBot", proposalSection(r)], ["3", "Risk review", "RiskGuard", riskSection(r)], ["4", "Execution", "Simulator", executionSection(r)], ["5", "Portfolio", "Simulator", portfolioTable(r)]]
-      .map(([n, t, who, html]) => `<section class="section" aria-labelledby="sec-${n}"><div class="section-head"><span class="fig-s muted">${n}</span><h3 id="sec-${n}">${t}</h3><span class="who">${who}</span></div>${html}</section>`).join("");
-  } else if (S.tab === "a2a") {
-    body = `<div class="json-head"><h3 class="t-heading">Request to AlphaBot · day ${r.day}</h3><button class="btn btn-ghost" type="button" data-copy="request">Copy JSON</button></div>
+  const tone = traceTones(r);
+  const step = (n, agent, name, label, t, html) => `<li class="trace-step" data-tone="${t}" data-agent="${agent}"><span class="trace-node">${icon(agent)}</span><section class="trace-card" aria-labelledby="sec-${n}"><div class="trace-head"><h3 id="sec-${n}">${label}</h3><span class="who">${name}</span></div>${html}</section></li>`;
+  const trace = [
+    step(1, "alphabot", "AlphaBot", "Signal", tone.signal, signalSection(r)),
+    step(2, "alphabot", "AlphaBot", "Proposal", tone.proposal, proposalSection(r)),
+    step(3, "riskguard", "RiskGuard", "Risk review", tone.risk, verdictLine(r) + riskSection(r)),
+    step(4, "simulator", "Simulator", "Execution", tone.exec, executionSection(r)),
+    step(5, "simulator", "Simulator", "Portfolio", tone.portfolio, portfolioTable(r)),
+  ].join("");
+  const tech = `<details class="tech" id="tech"${S.techOpen ? " open" : ""}><summary>Technical details<span class="t-caption muted">A2A messages and raw JSON</span></summary><div class="tech-body">
+      <div class="json-head"><h3 class="t-heading">Request to AlphaBot · day ${r.day}</h3><button class="btn btn-ghost" type="button" data-copy="request">Copy JSON</button></div>
       <pre class="json" tabindex="0" aria-label="Request JSON">${jsonHtml(req)}</pre>
-      <p class="t-caption muted">A2A message/send · DataPart · one context per run. <button class="btn btn-ghost" type="button" id="toggle-prices" style="min-height:0;padding:0 2px;font-size:12px">${S.showAllPrices ? "Collapse prices" : "Show all prices"}</button></p>
+      <p class="t-caption muted">A2A message/send · DataPart · one context per run. <button class="btn btn-ghost" type="button" id="toggle-prices">${S.showAllPrices ? "Collapse prices" : "Show all prices"}</button></p>
       <div class="json-head"><h3 class="t-heading">Response from AlphaBot · artifact "response"</h3><button class="btn btn-ghost" type="button" data-copy="response">Copy JSON</button></div>
       <pre class="json" tabindex="0" aria-label="Response JSON">${jsonHtml(r.a2a.response, ["signal", "short_sma", "long_sma", "rule", "limit", "actual", "review"])}</pre>
-      <p class="t-caption muted">Blue lines are the decision fields this console adds; older agents omit them. RiskGuard's verdict is shown as AlphaBot reported it; the simulator doesn't capture the AlphaBot→RiskGuard messages.</p>`;
-  } else {
-    body = `<div class="json-head"><h3 class="t-heading">Day ${r.day} record</h3><button class="btn btn-ghost" type="button" data-copy="record">Copy JSON</button></div><pre class="json" tabindex="0" aria-label="Day record JSON" style="max-height:none">${jsonHtml(r)}</pre>`;
-  }
+      <p class="t-caption muted">Blue lines are the decision fields this console adds; older agents omit them. RiskGuard's verdict is shown as AlphaBot reported it; the simulator doesn't capture the AlphaBot→RiskGuard messages.</p>
+      <div class="json-head"><h3 class="t-heading">Day ${r.day} record</h3><button class="btn btn-ghost" type="button" data-copy="record">Copy JSON</button></div>
+      <pre class="json" tabindex="0" aria-label="Day record JSON">${jsonHtml(r)}</pre></div></details>`;
   side.innerHTML = `<div class="panel detail" role="region" aria-labelledby="detail-title">
-    <div class="detail-nav"><button class="btn btn-ghost" type="button" id="detail-back">← Decisions</button><span class="spacer"></span>
-      <button class="btn btn-ghost" type="button" id="detail-prev" ${i <= 0 ? "disabled" : ""}>‹ Prev</button><button class="btn btn-ghost" type="button" id="detail-next" ${i < 0 || i >= dd.length - 1 ? "disabled" : ""}>Next ›</button></div>
-    <h2 class="t-display" id="detail-title" tabindex="-1">${h(title)}</h2>
-    <div>${badgeFor(r)}</div>
-    <div class="tabs" role="tablist" aria-label="Detail views">${tabs.map(([k, l]) => `<button role="tab" type="button" id="dtab-${k}" aria-selected="${S.tab === k}" aria-controls="dtab-panel" tabindex="${S.tab === k ? 0 : -1}" data-tab="${k}">${l}</button>`).join("")}</div>
-    <div id="dtab-panel" role="tabpanel" aria-labelledby="dtab-${S.tab}" style="display:flex;flex-direction:column;gap:var(--space-3)">${body}</div>
-    <span class="sim-label" style="align-self:flex-start">Simulated · synthetic data · seed ${S.params.sim_seed}</span>
-    <div class="sticky-chart"><button class="btn btn-secondary btn-block" type="button" id="show-on-chart">Show on chart</button></div>
+    <div class="detail-bar"><button class="btn btn-ghost" type="button" id="detail-back">${icon("back", "", 16)}Decisions</button><span class="spacer"></span>
+      <button class="btn btn-ghost" type="button" id="detail-prev" aria-label="Previous decision" ${i <= 0 ? "disabled" : ""}>${icon("prev", "", 16)}Prev</button><button class="btn btn-ghost" type="button" id="detail-next" aria-label="Next decision" ${i < 0 || i >= dd.length - 1 ? "disabled" : ""}>Next${icon("next", "", 16)}</button></div>
+    <div class="detail-head"><h2 class="t-title" id="detail-title" tabindex="-1">${h(title)}</h2>${badgeFor(r)}</div>
+    <ol class="trace" aria-label="Decision trace">${trace}</ol>
+    ${tech}
+    <div class="detail-foot"><button class="btn btn-secondary btn-block" type="button" id="show-on-chart">Show on chart</button></div>
   </div>`;
   if (focusTitle) $("#detail-title").focus();
 }
 function openDetail(day) {
   S.selected = day; S.active = `d${day}`; S.panel = "detail"; S.tab = "decision"; S.showAllPrices = false;
-  if (narrowMQ.matches) setNarrowTab("details");
+  if (narrowMQ.matches) setNarrowTab("decisions");
   renderDetail(true); renderCharts();
   if (S.view === "table") renderTable();
 }
@@ -543,10 +559,8 @@ side.addEventListener("click", async (e) => {
   const dd = decisionDays();
   if (e.target.closest("#detail-prev")) { const i = dd.indexOf(S.selected); if (i > 0) { S.selected = dd[i - 1]; renderDetail(true); renderCharts(); } return; }
   if (e.target.closest("#detail-next")) { const i = dd.indexOf(S.selected); if (i < dd.length - 1) { S.selected = dd[i + 1]; renderDetail(true); renderCharts(); } return; }
-  const tab = e.target.closest("[data-tab]");
-  if (tab) { S.tab = tab.dataset.tab; renderDetail(); $(`#dtab-${S.tab}`).focus(); return; }
   if (e.target.closest("#toggle-prices")) { S.showAllPrices = !S.showAllPrices; renderDetail(); return; }
-  if (e.target.closest("#show-on-chart")) { setNarrowTab("chart"); $("#price-plot").scrollIntoView({ block: "center" }); return; }
+  if (e.target.closest("#show-on-chart")) { S.panel = "timeline"; renderTimeline(); setNarrowTab("chart"); window.scrollTo(0, 0); return; }
   const copy = e.target.closest("[data-copy]");
   if (copy) {
     const r = S.records.find((x) => x.day === S.selected);
@@ -555,13 +569,7 @@ side.addEventListener("click", async (e) => {
     window.setTimeout(() => { copy.textContent = "Copy JSON"; }, 1500);
   }
 });
-side.addEventListener("keydown", (e) => {
-  const tab = e.target.closest('[role="tab"][data-tab]');
-  if (tab && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-    const order = ["decision", "a2a", "raw"]; const i = order.indexOf(S.tab);
-    S.tab = order[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; renderDetail(); $(`#dtab-${S.tab}`).focus();
-  }
-});
+side.addEventListener("toggle", (e) => { if (e.target.id === "tech") S.techOpen = e.target.open; }, true);
 
 // ---------- table view ----------
 function renderTable() {
@@ -643,17 +651,19 @@ function enterRunView() {
   layout.dataset.view = "run";
   $("#empty").hidden = true; $("#failed").hidden = true;
   $("#chart-area").hidden = false;
-  $("#narrow-tabs").hidden = false;
+  $("#bottom-nav").hidden = false;
+  $("#agents").hidden = false;
+  layout.dataset.panel = "timeline";
   $("#charts").innerHTML = "";
   setView("chart");
-  setNarrowTab(S.narrowTab || "chart");
+  setNarrowTab("overview");
+  window.scrollTo(0, 0);
 }
 function renderTabCount() {
-  const t = $("#tab-decisions");
   const n = S.records.length;
-  t.innerHTML = n ? `Decisions <span class="tab-count">${n}</span>` : "Decisions";
+  $("#nav-count").textContent = n ? String(n) : "";
 }
-function renderAll() { renderTabCount(); renderStatus(); renderSummaryBar(); renderStats(); if (S.panel === "timeline") renderTimeline(); scheduleCharts(); }
+function renderAll() { renderTabCount(); renderStatus(); renderSummaryBar(); renderOutcome(); if (S.panel === "timeline") renderTimeline(); scheduleCharts(); }
 let rafPending = false;
 function scheduleRender() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; renderAll(); }); }
 function clientSummary(state) {
@@ -713,7 +723,7 @@ function connectionLost() {
 }
 function failedToStart(data) {
   layout.dataset.view = "setup";
-  $("#chart-area").hidden = true; $("#narrow-tabs").hidden = true; $("#stats").hidden = true; $("#summary-bar").hidden = true;
+  $("#chart-area").hidden = true; $("#bottom-nav").hidden = true; $("#outcome-body").hidden = true; $("#agents").hidden = true; $("#summary-bar").hidden = true; $("#run-strip").hidden = true;
   $("#empty").hidden = true;
   setStatus({ state: "failed_to_start", title: data.title, detail: data.detail, actions: '<button class="btn btn-primary" type="button" id="try-again">Try again</button>' });
   const f = $("#failed");
@@ -727,7 +737,7 @@ function failedToStart(data) {
 }
 function backToSetup() {
   layout.dataset.view = "setup";
-  $("#chart-area").hidden = true; $("#narrow-tabs").hidden = true; $("#stats").hidden = true; $("#summary-bar").hidden = true;
+  $("#chart-area").hidden = true; $("#bottom-nav").hidden = true; $("#outcome-body").hidden = true; $("#agents").hidden = true; $("#summary-bar").hidden = true; $("#run-strip").hidden = true;
   $("#empty").hidden = false;
   S.params = null; S.summary = null;
 }
@@ -746,7 +756,7 @@ function rerunSameSeed() {
   if (!Object.keys(errors).length) startRun(values);
 }
 document.addEventListener("click", (e) => {
-  if (e.target.closest("#cancel-btn")) { cancelRun(); return; }
+  if (e.target.closest("#cancel-btn, .js-cancel")) { cancelRun(); return; }
   if (e.target.closest("[data-rerun]")) { rerunSameSeed(); return; }
   if (e.target.closest("#try-again")) { form.requestSubmit(); return; }
   if (e.target.closest("#edit-btn")) { openDrawer(); return; }
@@ -782,7 +792,7 @@ function closeDrawer() {
   if (!settingsEl.classList.contains("drawer")) return;
   settingsEl.classList.remove("drawer"); settingsEl.removeAttribute("role"); settingsEl.removeAttribute("aria-modal");
   const c = $("#drawer-close"); if (c) c.remove();
-  const edit = $("#edit-btn"); if (edit) edit.focus();
+  const edit = $("#edit-btn") || (narrowMQ.matches ? $('[data-nav="setup"]') : null); if (edit) edit.focus();
 }
 settingsEl.addEventListener("click", (e) => { if (e.target.closest("#drawer-close")) closeDrawer(); });
 document.addEventListener("keydown", (e) => {
@@ -798,23 +808,21 @@ settingsEl.addEventListener("keydown", (e) => {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 
-// ---------- narrow tabs ----------
+// ---------- narrow sections (bottom navigation) ----------
 function setNarrowTab(tab) {
+  if (tab === "details") tab = "decisions";
   S.narrowTab = tab;
   layout.dataset.tab = tab;
-  for (const t of ["chart", "decisions", "details"]) { const b = $(`#tab-${t}`); b.setAttribute("aria-selected", String(t === tab)); b.tabIndex = t === tab ? 0 : -1; }
-  $("#tab-details").disabled = S.selected === null;
-  if (tab === "decisions" && S.panel === "detail") { S.panel = "timeline"; renderTimeline(); }
-  if (tab === "details" && S.panel !== "detail" && S.selected !== null) { S.panel = "detail"; renderDetail(); }
+  $$("[data-nav]").forEach((b) => { if (b.dataset.nav === "setup") return; if (b.dataset.nav === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if (tab === "chart") renderCharts();
 }
-$("#narrow-tabs").addEventListener("click", (e) => { const t = e.target.closest('[role="tab"]'); if (t && !t.disabled) setNarrowTab(t.id.replace("tab-", "")); });
-$("#narrow-tabs").addEventListener("keydown", (e) => {
-  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-  const order = ["chart", "decisions", "details"].filter((t) => !$(`#tab-${t}`).disabled);
-  const i = order.indexOf(S.narrowTab);
-  const next = order[(i + (e.key === "ArrowRight" ? 1 : order.length - 1)) % order.length];
-  setNarrowTab(next); $(`#tab-${next}`).focus();
+$("#bottom-nav").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nav]");
+  if (!b) return;
+  if (b.dataset.nav === "setup") { openDrawer(); return; }
+  if (S.panel === "detail") { S.panel = "timeline"; renderTimeline(); }
+  setNarrowTab(b.dataset.nav);
+  window.scrollTo(0, 0);
 });
 
 // ---------- theme ----------
@@ -829,14 +837,20 @@ let storedTheme = "system";
 try { storedTheme = localStorage.getItem("theme") || "system"; } catch { storedTheme = "system"; }
 $("#theme-select").addEventListener("change", (e) => applyTheme(e.target.value));
 $$("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => applyTheme(b.dataset.themeChoice)));
+$$(".nav-ico").forEach((el) => { el.outerHTML = icon(el.dataset.icon, "nav-svg", 22); });
+$$("legend[data-agent]").forEach((l) => l.insertAdjacentHTML("afterbegin", icon(l.dataset.agent)));
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (S.params) renderCharts(true); });
 
 // ---------- empty state ----------
 function renderEmpty() {
-  const items = [["warming_up", "Warming up", "Not enough prices yet for the long average."], ["no_signal", "No signal", "The averages didn't cross."], ["signal_no_trade", "Signal, already holding", "They crossed, but the position means no new trade."], ["bought", "Bought", "Proposed, approved by RiskGuard, executed. Same for Sold."], ["rejected", "Rejected", "Blocked by RiskGuard. You see the rule, the limit and the actual value."], ["riskguard_unavailable", "RiskGuard unavailable", "No risk review happened. Nothing executed. Never shown as a rejection."], ["approved_not_executed", "Approved, not executed", "Approved, but the simulator couldn't execute it (e.g. not enough cash)."], ["error", "Error", "Something else went wrong. Raw messages are one click away."]];
-  $("#empty").innerHTML = `<h2 class="t-display" id="empty-title">Run a simulation to see each decision AlphaBot and RiskGuard make, day by day.</h2>
-    <ol class="flow" aria-label="How a day works"><li class="step"><span class="t-strong">Simulator</span><span class="t-caption muted">new price</span></li><li class="arrow" aria-hidden="true">→ A2A</li><li class="step"><span class="t-strong">AlphaBot</span><span class="t-caption muted">signal → proposal</span></li><li class="arrow" aria-hidden="true">→ A2A</li><li class="step"><span class="t-strong">RiskGuard</span><span class="t-caption muted">rules → verdict</span></li><li class="arrow" aria-hidden="true">→ A2A</li><li class="step"><span class="t-strong">Simulator</span><span class="t-caption muted">execution → portfolio</span></li></ol>
-    <p class="muted">Every day ends in exactly one of these states:</p>
+  const items = [["warming_up", "Warming up", "Not enough prices yet for the long average."], ["no_signal", "No signal", "The averages didn't cross."], ["signal_no_trade", "Signal, already holding", "They crossed, but the position means no new trade."], ["bought", "Bought or sold", "Proposed, approved by RiskGuard, executed."], ["rejected", "Rejected", "Blocked by RiskGuard. You see the rule, the limit and the actual value."], ["riskguard_unavailable", "RiskGuard unavailable", "No risk review happened. Nothing executed. Never shown as a rejection."], ["approved_not_executed", "Approved, not executed", "Approved, but the simulator couldn't execute it (e.g. not enough cash)."], ["error", "Error", "Something else went wrong. Raw messages are one click away."]];
+  const agent = (id, name, role, lines) => `<li class="agent-flow-item"><div class="agent-card" data-agent="${id}"><span class="agent-head">${icon(id)}<span><span class="agent-name">${name}</span><br><span class="agent-role">${role}</span></span></span><span class="agent-lines">${lines.map((l) => `<span>${l}</span>`).join("")}</span></div></li>`;
+  const link = (t) => `<li class="agent-link" aria-hidden="true"><span>${t}</span>${icon("arrow", "", 10)}</li>`;
+  $("#empty").innerHTML = `<div class="empty-hero"><span class="eyebrow">Agent observability for trading simulations</span>
+      <h2 id="empty-title">See every decision your trading agents make, and why.</h2>
+      <p>Two rule-based agents trade a synthetic market. AlphaBot proposes a trade, RiskGuard approves or blocks it, and the console shows the rule, the numbers and what happened next.</p></div>
+    <ol class="agent-flow" aria-label="How a day works">${agent("alphabot", "AlphaBot", "Strategy · finds crossovers", ["Watches two moving averages", "Proposes a BUY or SELL on a crossover"])}${link("A2A")}${agent("riskguard", "RiskGuard", "Risk · checks every proposal", ["Checks cash, size and concentration", "Approves or blocks, with the rule"])}${link("A2A")}${agent("simulator", "Simulator", "Market · executes trades", ["Executes approved trades", "Tracks cash, shares and value"])}</ol>
+    <div class="empty-hero"><h3 class="t-heading">Every day ends in exactly one outcome</h3></div>
     <ul class="states-legend">${items.map(([s, l, d]) => `<li><span class="badge" data-state="${s}">${glyph(s)}${h(l)}</span><span class="t-caption muted">${h(d)}</span></li>`).join("")}</ul>
     <p class="t-caption muted">Simulation with synthetic data; not financial advice.</p>`;
 }

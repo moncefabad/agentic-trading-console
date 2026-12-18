@@ -122,3 +122,9 @@ Lowest: 3.55:1 light, 3.65:1 dark (input border on the settings panel; needs 3:1
 
 - **Spacing:** 4, 8, 12, 16, 20, 24, 32, 40 (`space/1` to `space/10`).
 - **Radius:** 4, 6, 8, pill (`radius/sm`, `md`, `lg`, `pill`).
+
+## 2026-12 visual pass
+
+Neutrals were retuned (`bg/canvas`, `bg/surface`, `bg/subtle`, `bg/plot`, `bg/selected`, borders, text), shadows and radii added; the state and chart colours are unchanged. `design/Audit Evidence/contrast_check.py` now reads `simulator/static/css/tokens.css` directly, so the numbers cannot drift from the tokens. Run `python3 "design/Audit Evidence/contrast_check.py" out.json --all`.
+
+Result: 55 pairs, 0 failures in light and dark (lowest 3.14:1 light, 3.75:1 dark, both for 3:1 UI boundaries and graphics; all text pairs are at least 4.5:1). Target sizes (WCAG 2.2 SC 2.5.8, 24 px minimum; this UI aims for 44 px or more on touch) are measured by the browser sweep in `Visual Pass QA.json`.

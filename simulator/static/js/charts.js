@@ -92,7 +92,9 @@ export async function renderPrice(el, { records, params, total, selected }, onPi
     traces.push({ x: [sel.day], y: [sel.price], type: "scatter", mode: "markers", hoverinfo: "skip", marker: { symbol: "circle-open", size: 26, color: css("--text-primary"), line: { width: 2, color: css("--text-primary") } }, name: "selected" });
     layout.annotations.push(selectedAnnotation(sel.day, `Day ${sel.day} · ${sel.label}`));
   }
+  layout.autosize = true;
   await Plotly.react(el, traces, layout, CONFIG);
+  if (el.offsetParent !== null) Plotly.Plots.resize(el);
   if (!el.dataset.bound) {
     el.on("plotly_click", (ev) => { const p = ev.points && ev.points[0]; if (p && p.customdata) onPick(Number(p.customdata), p.data.mode === "markers"); });
     el.dataset.bound = "1";
@@ -126,7 +128,9 @@ export async function renderValue(el, { records, total, selected }, onPick) {
     traces.push({ x: [sel.day], y: [sel.portfolio_after.value], type: "scatter", mode: "markers", hoverinfo: "skip", marker: { size: 10, color: css("--text-primary"), line: { color: css("--bg-plot"), width: 2 } } });
     layout.annotations.push(selectedAnnotation(sel.day, `Day ${sel.day} · ${money(sel.portfolio_after.value)}`));
   }
+  layout.autosize = true;
   await Plotly.react(el, traces, layout, CONFIG);
+  if (el.offsetParent !== null) Plotly.Plots.resize(el);
   if (!el.dataset.bound) {
     el.on("plotly_click", (ev) => { const p = ev.points && ev.points[0]; if (p && p.customdata) onPick(Number(p.customdata), false); });
     el.dataset.bound = "1";

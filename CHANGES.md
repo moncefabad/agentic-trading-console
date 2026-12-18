@@ -50,3 +50,9 @@ The agents' trading decisions are unchanged: seed 1234 at 100, 500 and 1,000 day
 | `tests/js/prerun.test.mjs`, `tests/js/axes.test.mjs` | Validation, pre-run maths and axis ticks (`node --test`) |
 | `tests/e2e/` | Browser tests: prototype flow, keyboard, outage, cancel, validation, narrow layout and theme |
 | `design/` | Audit, design notes, screenshots, recording, evidence and the screen reader checklist |
+
+## Visual pass (2026-12)
+
+Modified in this pass: `simulator/templates/app.html` (outcome, agents, bottom navigation, settings as a section), `simulator/static/css/tokens.css`, `app.css` (rewritten), `simulator/static/js/app.js` (outcome and agent rendering, trace-style detail with collapsed technical details, bottom navigation and full-screen sheet), `charts.js` (resize after tab switch), `design/Audit Evidence/contrast_check.py` (reads `tokens.css`), `tests/e2e/test_flow.py`, `.github/workflows/redesign-tests.yml`.
+
+Added: `simulator/static/js/agents.js` (agent counts, flow, outcome hero, sparkline), `simulator/static/js/icons.js`, `tests/js/agents.test.mjs`, `design/screenshots/visual-pass/`, `design/Audit Evidence/Visual Pass QA.json`.
