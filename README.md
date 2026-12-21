@@ -30,7 +30,7 @@ What the console adds:
 - **Trade detail** with the A2A request and response and the raw record; table view and CSV export.
 - **390px layout, dark mode, keyboard and screen reader support.**
 
-Engineering notes: 12× faster at 1,000 simulated days (55.7 s → 4.6 s) with byte-identical decisions; Lighthouse 100 desktop / 95 mobile on the setup page; 0 axe-core violations. Method and evidence in [`design/`](design/).
+Engineering notes: 12× faster at 1,000 simulated days (55.7 s → 4.6 s) with byte-identical decisions; Lighthouse 100 in all four categories, desktop and mobile, on the live site (measured 2026-12-21); 0 axe-core violations. Method and evidence in [`design/`](design/).
 
 Run it locally: `uv sync`, then `uv run python -m riskguard`, `uv run python -m alphabot` and `uv run uvicorn simulator.main:app --port 8000` in three terminals, and open http://127.0.0.1:8000. The first-version page is still at `/classic`.
 
