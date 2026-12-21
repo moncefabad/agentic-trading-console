@@ -63,6 +63,7 @@ from .api import DEMO_MODE, ENVIRONMENT, demo_max_days
 from .api import router as api_router
 from .market import MarketDataSimulator
 from .portfolio import PortfolioState, TradeAction
+from .prerun import prerun_checks
 
 SIMULATOR_UI_LOGGER = "SimulatorUI"
 SIMULATOR_LOGIC_LOGGER = "SimulatorLogic"
@@ -820,6 +821,12 @@ async def run_simulation_async(params: dict[str, Any]) -> dict[str, Any]:
 @app.get("/", response_class=HTMLResponse)
 async def read_app(request: Request) -> HTMLResponse:
     """Serve the redesigned UI (decision timeline, trade detail, outage states)."""
+    prerun = prerun_checks(
+        defaults.DEFAULT_ALPHABOT_TRADE_QTY,
+        defaults.DEFAULT_RISKGUARD_MAX_POS_SIZE,
+        defaults.DEFAULT_SIM_INITIAL_PRICE,
+        defaults.DEFAULT_SIM_INITIAL_CASH,
+    )
     return templates.TemplateResponse(
         request=request,
         name="app.html",
@@ -827,6 +834,7 @@ async def read_app(request: Request) -> HTMLResponse:
             "environment": ENVIRONMENT,
             "demo": DEMO_MODE,
             "max_days": demo_max_days() or 500,
+            "prerun": prerun,
             "defaults": {
                 "alphabot_short_sma": defaults.DEFAULT_ALPHABOT_SHORT_SMA,
                 "alphabot_long_sma": defaults.DEFAULT_ALPHABOT_LONG_SMA,

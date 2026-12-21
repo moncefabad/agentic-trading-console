@@ -82,12 +82,18 @@
               <button type="button" class="chip" data-preset="volatile" aria-pressed="false">Volatile</button>
               <button type="button" class="chip" data-preset="tight" aria-pressed="false">Tight risk</button>
             </div>
-            <div id="prerun" role="status" aria-live="polite"></div>
+            <div id="prerun" role="status" aria-live="polite">{% for c in prerun.cards %}{% set ci = loop.index0 %}
+              <div class="prerun" data-kind="{{ c.kind }}">
+                <div class="prerun-head"><svg class="glyph g-rejected" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/></svg><span>{{ c.title }}</span></div>
+                <p class="t-caption">{{ c.body }}</p>
+                <div class="prerun-actions">{% for f in c.fixes %}<button type="button" class="btn btn-secondary" data-fix="{{ ci }}:{{ loop.index0 }}">{{ f }}</button>{% endfor %}<button type="button" class="btn btn-ghost" data-run-anyway>Run anyway</button></div>
+                {% if c.maths %}<p class="prerun-maths">{{ c.maths }}</p>{% endif %}
+              </div>{% endfor %}</div>
             {% for title, agent, fields in groups %}
             <fieldset>
               <legend data-agent="{{ agent }}">{{ title }}</legend>
               {% for name, label, value, prefix, unit, step, help in fields %}
-              <div class="field" id="field-{{ name }}">
+              {% set warn = prerun.warnings.get(name) %}<div class="field" id="field-{{ name }}"{% if warn %} data-state="warning"{% endif %}>
                 <div class="field-row">
                   <label for="{{ name }}">{{ label }}</label>
                   <span class="input-wrap">
@@ -96,7 +102,7 @@
                     {% if unit %}<span class="unit" aria-hidden="true">{{ unit }}</span>{% endif %}
                   </span>
                 </div>
-                <p class="help" id="help-{{ name }}" data-default="{{ help }}">{{ help }}</p>
+                <p class="help" id="help-{{ name }}" data-default="{{ help }}">{{ warn or help }}</p>
               </div>
               {% endfor %}
             </fieldset>
