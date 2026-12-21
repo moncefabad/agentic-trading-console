@@ -206,3 +206,10 @@ Brief (Moncef): premium, restrained, "Linear meets a research terminal"; blue un
 - **Tests:** 206 pytest (17 browser tests, the parity test), 22 JS unit tests, ruff and ty clean, CI green.
 - **Case study:** moncef.co/work/agentic-trading rebuilt from the new UI: nine composite images, a new one-minute recording (1.7 MB), copy for the agent flow, mobile layout, Lighthouse and the upstream fix. `FirstVersion` and `Performance` are unchanged on purpose; `DesignSystem` still shows the Figma tokens from the first pass (the neutrals have since been retuned in code).
 - **CV and LinkedIn wording:** "agent observability console for trading simulations (rule-based agents)". Rebuilt all four CV PDFs (two pages each), published the AI Product Designer one as moncef.co/cv.pdf, previous PDFs backed up.
+
+## 2026-12-21 — Case study media, second pass
+Feedback (Moncef): mockups looked flat, videos low quality, first-version versus new images lacked contrast.
+- **Devices:** built an iPhone 16 Pro frame with true proportions (402 × 874 pt screen, titanium band, black bezel, Dynamic Island with lens, status bar with signal, Wi-Fi and battery, home indicator, side and camera-control buttons, soft glare). Phone screens are captured at the exact screen size, so nothing is scaled or cropped. The Downloads mockups were not used (other people's content).
+- **Windows:** a macOS browser window with traffic lights and a URL bar, layered shadows.
+- **Contrast:** all images sit on a deep blue stage; the before/after pairs split into a neutral grey "paper" side (First version, ink label) and the blue stage (Now, white label), with a thin seam.
+- **Video:** the old recording used Playwright's built-in recorder (1x, low-bitrate VP8). The new one captures Chrome screencast frames at 2x with real timestamps, adds a visible cursor and click ripples, and encodes H.264 at 2160 × 1350, 30 fps, 74 s, 4.2 MB.
