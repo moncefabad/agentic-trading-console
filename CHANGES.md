@@ -62,3 +62,5 @@ Logo pass (2026-12-18): added `simulator/static/img/` (logo, favicons, touch and
 Lockup (2026-12-18): added `simulator/static/img/logo-full-dark.svg`, `logo-full-white.svg` (supplied by Moncef Abad) and `simulator/templates/_logo_full.html`; modified `simulator/templates/app.html`, `simulator/static/css/app.css`, `README.md`, `simulator/static/img/og-image.png`, `tests/e2e/test_flow.py`.
 
 Art direction pass (2026-12-18): modified `simulator/static/css/tokens.css`, `app.css`, `simulator/static/js/agents.js` (agent involvement, clickable counts, hero facts, sparkline legend), `app.js`, `charts.js` (marker dimming, hover hooks), `states.js` (record filters, hourglass), `prerun.js` (wording), `tests/js/prerun.test.mjs`, `tests/e2e/test_flow.py`, `.github/workflows/redesign-tests.yml`; added `tests/js/states.test.mjs`.
+
+Performance pass (2026-12-21): added `simulator/prerun.py` (server-side copy of the default pre-run check) and `tests/simulator/test_prerun_parity.py`; modified `simulator/main.py` and `simulator/templates/app.html` to render that warning in the HTML.
